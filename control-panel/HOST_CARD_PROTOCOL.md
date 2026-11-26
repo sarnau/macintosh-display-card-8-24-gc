@@ -48,7 +48,7 @@ video cards.
 | the kernel's services | section 7 |
 | the `PupS` resource, Control calls 17-19, the feature flags | section 8 |
 | the System 6 package and its Antelope | section 9 |
-| the card's I/O registers, the RAMDAC, the DP8531 clock, the video modes, where everything sits in memory | section 10 (10.5 RAMDAC, 10.8 video modes, 10.9 memory map) |
+| the card's I/O registers, the RAMDAC, the DP8531 clock, the video modes, where everything sits in memory | section 10 (10.5 RAMDAC, 10.8 video modes, 10.9 memory map, 10.11 the original 8•24 and MAME) |
 | bugs and slips found in the shipping software | the top-level `README.md` |
 
 **How sure is it?** The 68K side (`DRVR.s`, `gc24.s`) is plain code.
@@ -4509,9 +4509,9 @@ No code accesses `$4400006C`, `$74`, `$B0` or `$B4`.
 |---|---|---|---|
 | `$44C00000` | host, 12-bit serial: PrimaryInit `$2598`/`$2820`; VideoDriver `$612C` (values), `$59F0`, `$5A5A`, `$5F1E`, `$5F90`, `$6100`, `$614C` (control values 0/1/3) | host read/write-back loops (`$5D96`, `$289E`); Antelope `$000DC`, `$0010C`, `$00124` | serial data register of the bank (est. as a mechanism) |
 | `$44400000 + 4n`, n = 0-14 | PrimaryInit `$25A0` (`clr.l (a3)+`, 16 registers); VideoDriver `$6134` (writes the `$44C00000` word just read) | - | **timing registers** (*reading*). Each write latches the 12 bits just shifted into `$44C00000`, so the written data does not matter. Values come from timing-table longs 5-19 (VideoDriver) |
-| `$4440003C` (n = 15) | `clr.l` after shifting 0, 1 or 3: VideoDriver `$5A08` (3: VBL off), `$5A72` (1: on), `$5F36` (3), `$5FA8` (1), `$6114` (0, before the timing registers), `$6160` (1); PrimaryInit `$25AC` (3), `$2866` | - | **control** (*reading*): 0 while the timing is loaded, 1 = running with the slot interrupt on, 3 = interrupt off |
+| `$4440003C` (n = 15) | `clr.l` after shifting 0, 1 or 3: VideoDriver `$5A08` (3: VBL off), `$5A72` (1: on), `$5F36` (3), `$5FA8` (1), `$6114` (0, before the timing registers), `$6160` (1); PrimaryInit `$25AC` (3), `$2866` | - | **control** (est.; the original card's Stopwatch `SWICReg`, 10.11): bit 0 = SRST (0 holds the generator in soft reset), bit 1 = vertical interrupt off, bit 2 = line interrupt off (never set on the GC). So 0 = held while the timing is loaded, 1 = running with the slot interrupt on, 3 = running with it off |
 | `$44400048` | PrimaryInit `$25B6`/`$283E`; VideoDriver's VBL task `$62E2` (`clr.l (a1)`; `a1` = the queue element's `sqParm`, set to base + `$04400048` at `$5A3E`) | - | **acknowledges the host's VBL slot interrupt** (est.) |
-| `$444001C0` / `$444000C0` | - | host WaitForVBlank `$5D6A`-`$5D8C` (`$1C0`, then 10 read/write-backs of `$44C00000`); unused copy PrimaryInit `$299C`; Antelope `$000C4`/`$000F4` (`$0C0`, then 7 read/write-backs; no callers) | the read loads a status into the shift register. The tested bit is bit 31 of the **last `$44C00000` read**, not of this read. The host waits set → clear → set (vertical blank, *reading*) |
+| `$444001C0` / `$444000C0` | - | host WaitForVBlank `$5D6A`-`$5D8C` (`$1C0`, then 10 read/write-backs of `$44C00000`); unused copy PrimaryInit `$299C`; Antelope `$000C4`/`$000F4` (`$0C0`, then 7 read/write-backs; no callers) | the read loads a status into the shift register. The tested bit is bit 31 of the **last `$44C00000` read**, not of this read. Counting the reads, the k-th one returns status bit 12−k: the host's 10th read is **bit 2, VSP~** (vertical sync, active low), the bit and the 1 → 0 → 1 wait of the original card's WaitVSync (`SWStatusReg {29:1}`, 10.11; est.). Antelope's 7th read is bit 5 (meaning unknown; MAME models it as horizontal blanking) |
 
 ### 10.3 Other host-only ports
 
@@ -4865,6 +4865,72 @@ driver table and VPBlocks say 640×480; mPageCnt 0 and one more unterminated
 mode list; no `-1` write to `$44000024`. SecondaryInit, the `$44800000`
 stream and most of the driver are byte-identical.
 
+### 10.11 The original 8•24 and MAME's emulation of it
+
+No emulator emulates the GC. MAME has an Am29000 core (used by another
+driver) and `src/devices/bus/nubus/nubus_48gc.cpp` (read at commit
+`f993b5e28`, November 2026), which emulates the original Display Cards 4•8
+and 8•24 on the MDC 1.0.1 and 1.2 ROMs (`341-0801`, `341-0868`, the same
+images as in `Mac_ROMs.zip`). Its model is the JMFB at slot `$200000`:
+control/status word, Stopwatch timing chip at `+$100`, CLUT at `+$200`,
+clock at `+$300`. Where it overlaps with this document, the two agree,
+although MAME's model was built independently from the 4•8/8•24 ROMs:
+
+* **Stopwatch = the GC's timing generator.** MAME's register offsets are
+  the GC's `$44400000 + 4n` (10.2): `$08` half-line point (register 2),
+  `$0C`-`$18` horizontal active, back porch, sync, front porch, each minus
+  2 (3-6), `$24`-`$30` the vertical ones in half-lines (9-12), `$3C`
+  control, `$48` interrupt clear, `$C0` status. MAME's values are 12 bits
+  wide, the width the GC shifts into `$44C00000`, and its horizontal total
+  is the sum plus 8, as in 10.8's table (13": 638+94+62+62+8 = 864).
+* **The clock.** MAME's JMFB writes the DP8531's registers to separate
+  addresses (`+$300 + 4·reg`, 4 bits each); it reads N from registers 0-3,
+  R from 4-6 and P from 9, and computes 20 MHz × N / R / 2^P. That is the
+  same register assignment as 10.8, where the GC packs `reg << 4 | nibble`
+  into one address. MAME's default 640×480 screen is 20 MHz / 21 × 127 / 4
+  = 30.238 MHz, the 13" row of 10.8.
+* **The RAMDAC's control byte.** MAME decodes JMFB's `CLUTPBCR` as bit 0 =
+  convolution and bits 4-1 = mode (0/4/8/`$C` = 1/2/4/8 bpp, `$D` =
+  24 bpp), which is 10.8's bits 24, 28-27 (log2 depth) and 26-25 (direct)
+  of long 0 (`$C0`/`$C8`/`$D0`/`$D8`, `$C1` on TV). The GC's 24-bit value
+  `$9C` is mode `$E`, the original card's `$9A` mode `$D`; MAME
+  ignores bits 7-5, the multiplex field and the always-set bit 31.
+
+The 7.1 source fills in what MAME leaves open:
+
+* **Stopwatch control** (`SWICReg`, `JMFBDriver.a`): bit 0 = SRST, 1 =
+  vertical interrupt disable, 2 = line interrupt disable; the original
+  card writes 4 then 5 after the timing registers and 7 to disable, the GC
+  0 before them and then 1 or 3. MAME models only bit 1.
+* **Status** (`SWStatusReg`): bit 2 is VSP~, which JMFB's WaitVSync and the
+  GC's WaitForVBlank both poll for 1, 0, 1 (10.2). MAME's model agrees
+  (bit 2 cleared during sync).
+* **MAME's unknown register `$CC`** ("waits for bit 3 to clear before
+  clearing interrupts") comes from a slip in the MDC 1.2 interrupt handler:
+  `BeginIH` reads `SWStatusReg-SWICReg(A1)` = `$84(a1)` (ROM `$7FB2`), but
+  `A1` holds the handler's SQParm, slot base + `$200148`
+  (`SWClrVInt`, ROM `$78BA`), not `SWICReg`. The read lands on `$2001CC`
+  instead of the status register `$2001C0`. MDC 1.0.1 has no such loop.
+  The GC's VBL task (`$62E2`) only clears `$44400048`.
+* **The control word's start-up order** (`JMFBDriver.a` `JMFBSetDepth`,
+  `JMFBPrimaryInit.a`): PBCR, CSR/LSR/base/row words, clock, `PIXSEL1`
+  (Endeavor), delay, `VRSTB` (also resets the Stopwatch), Stopwatch
+  registers, SRST, `REFEN` (VRAM refresh), WaitVSync, `VIDGO` (video
+  transfer cycles). The GC's order (10.7) has the same shape with single
+  flag registers: `$46C00008`, `+$7C`/`+$80`, LSR `+$04`, base `+$00`, row
+  words `+$A0`, clock, delay, `+$1C`/`$20`/`$24` set, Stopwatch held and
+  loaded, `+$C4` set, Stopwatch running, WaitForVBlank. *Reading*: `+$1C`-
+  `$24` stand where `VRSTB` (and `PIXSEL1`) do and `+$C4` where `REFEN`/`VIDGO`
+  do. MAME blanks the screen while `VIDGO` is clear, which fits
+  PrimaryInit clearing `+$C4` at reset.
+
+MAME's JMFB has 1 MB of VRAM, a 16-bit control/status word with the sense
+lines in bits 11-9 and packed 24-bit pixels; the GC has 2 MB, single-bit
+registers and four bytes per 24-bit pixel. Emulating the GC would need the
+Am29000 core, the MFB's flag registers and memory layouts (10.1, 10.9), the
+`$44C00000` serial path to a Stopwatch, and the AC842 at bits 31-24 (10.5).
+MAME's Stopwatch, clock and CLUT logic could be reused for the last three.
+
 ## Appendix: what changed since the exact decryption
 
 For readers of copies older than commit `35a63a3` (2026-11-25), when the
@@ -4890,3 +4956,4 @@ and where it is argued.
 | a "32×32 multiply" at `$00CC4` | FixMul | "The entry table, named" |
 | flag bits 1, 3, 10, 30, 31 "read in outline" | kernel debug switches nothing sets | section 8 |
 | give-up reasons 4, 6, 9 open | settled; 6 is dead code, 9 spins | section 8 |
+| timing control 0/1/3 and the WaitForVBlank bit, *reading* | decoded from the original card's Stopwatch: SRST, vertical/line interrupt disable; the host polls status bit 2, VSP~ | 10.2, 10.11 |

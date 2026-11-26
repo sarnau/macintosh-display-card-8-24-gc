@@ -49,6 +49,11 @@ lists the earlier statements this work corrected.
   exactly), 2 MB VRAM (also the program memory on a stock card), two empty
   DRAM SIMM sockets. Where everything sits in memory is mapped for a stock
   card and with SIMMs.
+* The timing generator is the original card's Stopwatch: its control bits
+  (soft reset, vertical and line interrupt disable) and the status bit the
+  host polls (VSP~) come from System 7.1's JMFB source. MAME's emulation of
+  the original 8•24 agrees with section 10 where they overlap; no emulator
+  has the GC (section 10.11).
 * How the Am29000 gets from reset to `Boot` is narrowed with AMD's manuals
   but not settled.
 
