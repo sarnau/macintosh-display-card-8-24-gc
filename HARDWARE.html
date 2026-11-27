@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8•24 GC Hardware Reference</title>
+<meta name="description" content="Memory layout and register map of the Apple Macintosh Display Card 8•24 GC, as read from its software.">
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #ffffff; --ink: #1d1f23; --muted: #5d6470; --rule: #e3e0d8;
+  --accent: #2f5d8a; --accent-soft: #e6eef6; --code-bg: #f2f0ea;
+  --est: #2e7d4f; --est-bg: #e3f2e8; --read: #9a6a00; --read-bg: #fbf1d9; --unk: #8a3b3b; --unk-bg: #f6e3e3;
+  --m-sram: #c9d9ec; --m-vram: #cfe5d4; --m-dram: #e7dcef; --m-reg: #f3dfc6; --m-rom: #e2e2e2; --m-host: #f0ece2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16181c; --panel: #1d2026; --ink: #e6e6e3; --muted: #a0a6b0; --rule: #30343c;
+    --accent: #8cb4dc; --accent-soft: #233243; --code-bg: #262a31;
+    --est: #7fd0a0; --est-bg: #1f3529; --read: #e5c06a; --read-bg: #3a3020; --unk: #e59a9a; --unk-bg: #3b2424;
+    --m-sram: #2c4058; --m-vram: #2b4733; --m-dram: #3f3350; --m-reg: #4d3b24; --m-rom: #3a3a3a; --m-host: #34312a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16181c; --panel: #1d2026; --ink: #e6e6e3; --muted: #a0a6b0; --rule: #30343c;
+  --accent: #8cb4dc; --accent-soft: #233243; --code-bg: #262a31;
+  --est: #7fd0a0; --est-bg: #1f3529; --read: #e5c06a; --read-bg: #3a3020; --unk: #e59a9a; --unk-bg: #3b2424;
+  --m-sram: #2c4058; --m-vram: #2b4733; --m-dram: #3f3350; --m-reg: #4d3b24; --m-rom: #3a3a3a; --m-host: #34312a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; }
+code { background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 3px; white-space: nowrap; }
+a { color: var(--accent); }
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+  padding: 28px 16px 28px 20px; border-right: 1px solid var(--rule); font-size: 13.5px; }
+nav.toc b { display: block; margin-bottom: 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+nav.toc a { display: block; padding: 3px 0; color: var(--ink); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+nav.toc a.sub { padding-left: 12px; color: var(--muted); }
+main { padding: 32px 40px 80px; min-width: 0; }
+h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin: 48px 0 10px; padding-top: 12px; border-top: 1px solid var(--rule); }
+h3 { font-size: 17px; margin: 28px 0 8px; }
+p.lede { color: var(--muted); font-size: 16px; max-width: 60em; margin-top: 0; }
+p, li { max-width: 62em; }
+.tablewrap { overflow-x: auto; margin: 10px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td:first-child { white-space: nowrap; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 10px; white-space: nowrap; }
+.est { color: var(--est); background: var(--est-bg); }
+.read { color: var(--read); background: var(--read-bg); }
+.unk { color: var(--unk); background: var(--unk-bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 14px 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; font-size: 13.5px; }
+.card h4 { margin: 0 0 4px; font-size: 14px; }
+.card p { margin: 0; color: var(--muted); }
+.note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+/* memory bars */
+.mapgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 14px 0; }
+.bar { border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--panel); }
+.bar .title { font-weight: 600; font-size: 13px; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+.seg { display: flex; justify-content: space-between; gap: 10px; padding: 6px 12px; font-size: 12.5px; border-bottom: 1px solid var(--rule); }
+.seg:last-child { border-bottom: none; }
+.seg .a { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; color: var(--ink); }
+.seg .w { text-align: right; }
+.sram { background: var(--m-sram); } .vram { background: var(--m-vram); } .dram { background: var(--m-dram); }
+.reg { background: var(--m-reg); } .rom { background: var(--m-rom); } .host { background: var(--m-host); }
+.bits { display: grid; grid-template-columns: repeat(8, 1fr); border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; max-width: 640px; font-size: 12px; text-align: center; }
+.bits div { padding: 6px 2px; border-right: 1px solid var(--rule); background: var(--panel); }
+.bits div:last-child { border-right: none; }
+.bits .n { font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: 11px; display: block; }
+.bits .on { background: var(--accent-soft); }
+ol.steps li { margin: 3px 0; }
+footer { margin-top: 60px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 14px; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--rule); padding: 16px; }
+  main { padding: 20px 16px 60px; }
+  .mapgrid { grid-template-columns: 1fr; }
+  .bits { font-size: 10px; }
+  .bits div { padding: 5px 1px; overflow-wrap: anywhere; hyphens: auto; }
+  .seg { flex-direction: column; gap: 0; }
+  .seg .w { text-align: left; }
+  h1 { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <b>Contents</b>
+  <a href="#board">The board</a>
+  <a href="#addressing">Addressing</a>
+  <a href="#map">Address map</a>
+  <a href="#layout">Memory layout</a>
+  <a class="sub" href="#sram">SRAM</a>
+  <a class="sub" href="#vram">VRAM, stock card</a>
+  <a class="sub" href="#simms">With SIMMs</a>
+  <a class="sub" href="#shared">Shared areas</a>
+  <a class="sub" href="#packet">Command packet</a>
+  <a href="#conventions">Register conventions</a>
+  <a href="#mfb">MFB registers <span class="mono">$44000000</span></a>
+  <a href="#timing">Timing generator</a>
+  <a href="#ports">Serial chain and clock</a>
+  <a href="#bus">Bus status <span class="mono">$46000000</span></a>
+  <a href="#ramdac">RAMDAC</a>
+  <a href="#blockwrite">Block-write colour</a>
+  <a href="#order">Mode programming order</a>
+  <a href="#modes">Video modes and clocks</a>
+  <a href="#open">Open hardware questions</a>
+</nav>
+<main>
+
+<h1>Macintosh Display Card 8•24 GC: hardware reference</h1>
+<p class="lede">The card's memory layout and every register its software touches. Everything here is read
+from the shipping code: the host driver (<code>DRVR.s</code>), the patches (<code>gc24.s</code>), the
+declaration ROM (<code>extracted-source/</code>), and the Am29000 kernel and Antelope
+(<code>control-panel/firmware/</code>). The source for each statement, with code addresses, is section 10 of
+<a href="control-panel/HOST_CARD_PROTOCOL.md">HOST_CARD_PROTOCOL.md</a>.</p>
+<div class="legend">
+  <span><span class="badge est">est.</span> established: the code's effect is unambiguous, or both sides agree</span>
+  <span><span class="badge read">reading</span> what the code suggests</span>
+  <span><span class="badge unk">unknown</span> accessed, meaning not known</span>
+</div>
+
+<h2 id="board">The board</h2>
+<p>The parts are identified from the board photo, and their roles from the software.</p>
+<div class="cards">
+  <div class="card"><h4>AMD Am29000</h4><p>The 32-bit RISC CPU that runs the kernel ("Runtime") and the accelerator ("Antelope"). It is held in reset until the host has loaded it.</p></div>
+  <div class="card"><h4>64 KB SRAM</h4><p>8 × Motorola MCM6295 (16K×4). The Am29000's instruction memory, filled exactly by the kernel.</p></div>
+  <div class="card"><h4>2 MB VRAM</h4><p>16 × Toshiba TC52425x (256K×4). Holds the frame buffer and, on a stock card, also the program memory.</p></div>
+  <div class="card"><h4>2 SIMM sockets</h4><p>Optional DRAM (64-pin, empty on a stock card): 0, 2 or 8 MB, for the heap and off-screen maps.</p></div>
+  <div class="card"><h4>MFB</h4><p>An Apple custom chip, marked "©88 Apple MFB" (Toshiba 343S0031-A): the frame-buffer controller behind <code>$44000000</code>.</p></div>
+  <div class="card"><h4>RAMDAC</h4><p>Brooktree "RAMDAC 428", Apple's AC842. Rev A: 357S0010-A. Rev B: 343S1075, the 16-bpp-capable AC842A.</p></div>
+  <div class="card"><h4>National DP8531</h4><p>The pixel-clock synthesiser, with a 20.000 MHz reference, at <code>$46800000</code>.</p></div>
+  <div class="card"><h4>Declaration ROM</h4><p>341-0812 "MDC 8•24 GC 1.0" (Rev A), 341-0266 "1.1" (Rev B, 16-Sep-91), and a prerelease 1.0a16.</p></div>
+</div>
+
+<h2 id="addressing">Addressing</h2>
+<p><b>Card address = host super-slot offset + <code>$40000000</code>.</b> The Mac reaches card address
+<code>$4xxxxxxx</code> at <code>$s0xxxxxx</code>, where <code>s</code> is the slot. Four registers show
+the rule from both sides:</p>
+<div class="tablewrap"><table>
+<tr><th>register</th><th>card (Am29000)</th><th>host (slot base +)</th></tr>
+<tr><td>doorbell</td><td><code>$44000050</code></td><td><code>$04000050</code></td></tr>
+<tr><td>board revision</td><td><code>$46000000</code></td><td><code>$06000000</code></td></tr>
+<tr><td>RAMDAC</td><td><code>$46C0000x</code></td><td><code>$06C0000x</code></td></tr>
+<tr><td>video command block <code>VidComm</code></td><td><code>$4C007300</code></td><td><code>$0C007300</code></td></tr>
+</table></div>
+<p>The rest of this page gives card addresses. To get the host offset, subtract <code>$40000000</code>.</p>
+
+<h2 id="map">Address map</h2>
+<div class="mapgrid">
+  <div class="bar">
+    <div class="title">Card side (Am29000)</div>
+    <div class="seg sram"><span class="a">$02000000-$0200FFFF</span><span class="w">SRAM, instruction space</span></div>
+    <div class="seg sram"><span class="a">$40000000..</span><span class="w">SRAM, data side (kernel data at $40003400/$40003800)</span></div>
+    <div class="seg reg"><span class="a">$44000000-$440000C8</span><span class="w">MFB registers</span></div>
+    <div class="seg reg"><span class="a">$44400000-$444001C0</span><span class="w">timing generator (Stopwatch)</span></div>
+    <div class="seg reg"><span class="a">$44800000</span><span class="w">serial configuration chain</span></div>
+    <div class="seg reg"><span class="a">$44C00000</span><span class="w">timing serial data</span></div>
+    <div class="seg reg"><span class="a">$46000000</span><span class="w">bus status, revision, burst mask</span></div>
+    <div class="seg reg"><span class="a">$46800000</span><span class="w">DP8531 clock</span></div>
+    <div class="seg reg"><span class="a">$46C00000-$46C00008</span><span class="w">RAMDAC</span></div>
+    <div class="seg vram"><span class="a">$4C000000-$4C1FFFFF</span><span class="w">2 MB VRAM</span></div>
+    <div class="seg dram"><span class="a">$4C200000.., $4D000000..</span><span class="w">SIMM DRAM</span></div>
+    <div class="seg vram"><span class="a">$4C400000..</span><span class="w">VRAM block-write alias</span></div>
+    <div class="seg reg"><span class="a">$4CC00000, $4CC00004</span><span class="w">block-write colour</span></div>
+    <div class="seg host"><span class="a">$s0000000.. (other slots)</span><span class="w">NuBus: host and other cards</span></div>
+  </div>
+  <div class="bar">
+    <div class="title">Host side (slot base + offset)</div>
+    <div class="seg sram"><span class="a">+$00000000</span><span class="w">SRAM, as the RAM test sees it</span></div>
+    <div class="seg sram"><span class="a">+$02000000</span><span class="w">SRAM, where the kernel is written</span></div>
+    <div class="seg reg"><span class="a">+$04000000..</span><span class="w">MFB, timing, chain</span></div>
+    <div class="seg reg"><span class="a">+$06000000..</span><span class="w">status, clock, RAMDAC</span></div>
+    <div class="seg vram"><span class="a">+$0C000000-$0C1FFFFF</span><span class="w">VRAM</span></div>
+    <div class="seg dram"><span class="a">+$0C200000.., +$0D000000..</span><span class="w">SIMM DRAM</span></div>
+    <div class="seg rom"><span class="a">top of slot space</span><span class="w">declaration ROM</span></div>
+  </div>
+</div>
+<p class="note">That the host's offsets 0 and <code>$02000000</code> reach the same SRAM is <span class="badge read">inferred</span>.
+The RAM test writes only offsets 0-<code>$1FF00</code> and never reads <code>$02000000</code>, and it would
+fail if offset 0 repeated every 64 KB. The kernel's first 14 instructions run with ROM space enabled, so
+the card must also answer ROM-space fetches from the same SRAM.</p>
+
+<h2 id="layout">Memory layout</h2>
+
+<h3 id="sram">SRAM (instruction memory)</h3>
+<div class="tablewrap"><table>
+<tr><th>address</th><th>contents</th></tr>
+<tr><td><code>$02000000</code></td><td><code>Hand</code>: the trap, interrupt and service kernel (2,885 words). Word 0 is vector 0, <code>jmp $2002808</code></td></tr>
+<tr><td><code>$02003000</code></td><td><code>Boot</code> (512 words), where the CPU starts once the host releases it</td></tr>
+<tr><td><code>$02003800</code>-<code>$0200FFFF</code></td><td><code>Cache</code> (bss): fills the rest of the 64 KB exactly</td></tr>
+</table></div>
+<p>Antelope doesn't run from the SRAM. It runs from VRAM or DRAM.</p>
+
+<h3 id="vram">VRAM on a stock card (2 MB, no SIMMs)</h3>
+<div class="tablewrap"><table>
+<tr><th>card address</th><th>contents</th></tr>
+<tr><td><code>$4C000000</code>-<code>$4C0083FF</code></td><td>the kernel's shared areas (<a href="#shared">below</a>)</td></tr>
+<tr><td><code>$4C008C00</code></td><td>the command packet</td></tr>
+<tr><td><code>$4C00F000</code></td><td>Antelope's absolute <code>Code</code> stub (its entry)</td></tr>
+<tr><td><code>$4C010000</code> (<code>$4C011400</code> on TV)</td><td>the frame buffer, sized for the monitor's deepest mode</td></tr>
+<tr><td>frame-buffer end - <code>$4C1A9400</code></td><td>the heap: about 421 KB with a 13" monitor, 651 KB with Two-Page, 177 KB with PAL</td></tr>
+<tr><td><code>$4C1AD400</code>-<code>$4C1BD400</code></td><td>the 64 KB memory stack (register stack just below)</td></tr>
+<tr><td><code>$4C1BD400</code> / <code>$4C1FA000</code> / <code>$4C1FCAB8</code></td><td>Antelope's <code>.text</code> / <code>.data</code> / <code>.bss</code></td></tr>
+<tr><td><code>$4C1FD51C</code>-<code>$4C1FFFD4</code></td><td>the saved copy of <code>.data</code> (for restarts)</td></tr>
+</table></div>
+<p><b>How the boundaries are computed.</b></p>
+<ul>
+<li><b>Top of RAM</b> (unit <code>+$138</code>, from the host's RAM tests): <code>$0C1FFFFF</code>, the last byte of VRAM.
+It becomes <code>$0C2FFFFF</code> or <code>$0C3FFFFF</code> when DRAM answers at <code>$0C200000</code> (and <code>$0C300000</code>).
+The <code>$0D</code> bank tests give <code>$0D3FFFFF</code>, <code>$0D4FFFFF</code> or <code>$0D7FFFFF</code>.</li>
+<li><b>Program region:</b> the top of RAM, less (bss + 2·data + text rounded to 1 KB + <code>$400</code>), aligned to 1 KB.
+Antelope needs <code>$42FD4</code> bytes. Nothing checks this region against the frame buffer.</li>
+<li><b>Stacks:</b> the memory stack's top is the program base; gr127 = base − 64 KB; the register stack starts <code>$200</code> lower.</li>
+<li><b>Heap:</b> starts at frame-buffer base + rowBytes × (lines + 6), using the monitor's widest rowBytes, so the deepest mode always fits.
+That value is also stored at <code>$4C003120</code>. PQDInit takes a 40 KB arena from the heap; the caches for offscreens, fonts and tables are heap blocks too.</li>
+</ul>
+
+<h3 id="simms">With SIMMs</h3>
+<div class="tablewrap"><table>
+<tr><th>DRAM</th><th>top of RAM</th><th>Antelope</th><th>stack</th><th>heap</th></tr>
+<tr><td>none</td><td><code>$4C1FFFFF</code></td><td><code>$4C1BD400</code></td><td><code>$4C1AD400</code></td><td>frame-buffer end - <code>$4C1A9400</code></td></tr>
+<tr><td>2 MB</td><td><code>$4C3FFFFF</code></td><td><code>$4C3BD400</code></td><td><code>$4C3AD400</code></td><td>frame-buffer end - <code>$4C3A9400</code> (about 2.4 MB, 13")</td></tr>
+<tr><td>8 MB</td><td><code>$4D7FFFFF</code> (flag bit 20)</td><td><code>$4D7BD400</code></td><td><code>$4D7AD400</code></td><td><code>$4D000000</code>-<code>$4D7A9400</code> (about 7.66 MB); the VRAM above the frame buffer goes unused</td></tr>
+</table></div>
+
+<h3 id="shared">The kernel's shared areas (first 64 KB of VRAM)</h3>
+<p>These are Runtime sections at fixed addresses. Both the host and the card read and write them.</p>
+<div class="tablewrap"><table>
+<tr><th>card address</th><th>section</th><th>contents</th></tr>
+<tr><td><code>$4C000000</code></td><td><code>Vec</code></td><td>the trap vector table (VAB). It's zero in the file apart from 4 words; <code>Boot</code> fills it in</td></tr>
+<tr><td><code>$4C0025xx</code></td><td><code>Private</code>, <code>PrivNZ</code>, <code>Apple</code></td><td>private state; the vector-66 service table (<code>PrivNZ</code> at <code>$4C002500</code>, 33 handlers); the copyright</td></tr>
+<tr><td><code>$4C003120</code></td><td></td><td>the heap start (frame-buffer end)</td></tr>
+<tr><td><code>$4C003168</code>/<code>$4C00316C</code></td><td></td><td>the memory map's entry count, then 12-byte entries (base, length, target)</td></tr>
+<tr><td><code>$4C006400</code></td><td><code>PublicIn</code></td><td>host → card fields (<a href="#public">table</a>)</td></tr>
+<tr><td><code>$4C006800</code></td><td><code>PublicOut</code></td><td>card → host fields (<a href="#public">table</a>)</td></tr>
+<tr><td><code>$4C006D08</code></td><td></td><td>the monitor code from the sense lines (an extended sense is stored as <code>code &lt;&lt; 4 | $0F</code>)</td></tr>
+<tr><td><code>$4C007000</code></td><td><code>HifComm</code></td><td>the error-report mailbox (<code>'s337'</code> / <code>$96666669</code>). Unarmed by default</td></tr>
+<tr><td><code>$4C007300</code></td><td><code>VidComm</code></td><td>the video command block between the ROM's video driver and the kernel. <code>+$18</code> holds the signature <code>'WY1`'</code></td></tr>
+<tr><td><code>$4C007400</code></td><td><code>InitMap</code></td><td>the init map</td></tr>
+<tr><td><code>$4C007800</code></td><td><code>InpArgs</code></td><td>program arguments (service <code>$104</code>)</td></tr>
+<tr><td><code>$4C008C00</code></td><td></td><td>the command packet (address in <code>PublicOut+$18</code>)</td></tr>
+</table></div>
+
+<h3 id="public"><code>PublicIn</code> and <code>PublicOut</code> fields</h3>
+<div class="tablewrap"><table>
+<tr><th>field</th><th>written by</th><th>meaning</th></tr>
+<tr><td><code>PublicIn+$00</code></td><td>host</td><td>start word <code>$42005300</code>: Boot polls for it, then clears it</td></tr>
+<tr><td><code>PublicIn+$04</code></td><td>host (cs3)</td><td>the program's entry point: kernel init loads it into PC1 and jumps there</td></tr>
+<tr><td><code>PublicIn+$08</code></td><td>host</td><td>the last byte of card RAM (end of memory for service <code>$C1</code> when flag bit 20 is set)</td></tr>
+<tr><td><code>PublicIn+$10</code></td><td>kernel</td><td>the heap pointer at the end of init</td></tr>
+<tr><td><code>PublicIn+$14</code></td><td>host</td><td>(program reservation − <code>$6D1</code>) &amp; ~<code>$FF</code>: Antelope's heapMax</td></tr>
+<tr><td><code>PublicIn+$18</code></td><td>host</td><td>the flags word (kernel <code>gr64</code>). Bit 11: mailbox off (default); bit 20: DRAM above <code>$0D000000</code></td></tr>
+<tr><td><code>PublicIn+$20</code>-<code>$2C</code></td><td>host (cs3)</td><td>a block Boot copies (Antelope's data image)</td></tr>
+<tr><td><code>PublicIn+$3C</code></td><td>host, kernel</td><td>master copy of the per-slot burst mask (<code>$0000FFFF</code> at load), mirrored to <code>$46000000</code></td></tr>
+<tr><td><code>PublicIn+$40</code></td><td>host (cs3)</td><td>the program base = top of the memory stack</td></tr>
+<tr><td><code>PublicOut+$00</code></td><td>file</td><td><code>$32100456</code>, static. The host waits for it, which only proves the upload landed</td></tr>
+<tr><td><code>PublicOut+$04</code></td><td>kernel</td><td>version <code>$00700D01</code>, with the board code in bits 24-26 and the revision in 28-31</td></tr>
+<tr><td><code>PublicOut+$0C</code>-<code>$18</code></td><td>Boot</td><td>four pointers (mailbox, …, command packet) with the slot in the top nibble</td></tr>
+<tr><td><code>PublicOut+$1C</code></td><td>Boot</td><td>the frame-buffer base (card pointer)</td></tr>
+<tr><td><code>PublicOut+$20</code>/<code>$24</code>/<code>$28</code></td><td>Boot</td><td>video parameters: <code>$24</code> the row size (from <code>$440000A0</code>), <code>$28</code> the monitor's line count (from the monitor code). Row size × (lines + 6) + base gives the heap start</td></tr>
+<tr><td><code>PublicOut+$2C</code></td><td>Boot</td><td>slot &lt;&lt; 28 (service <code>$C4</code>'s result)</td></tr>
+</table></div>
+
+<h3 id="packet">The command packet (<code>$4C008C00</code>)</h3>
+<div class="tablewrap"><table>
+<tr><th>offset</th><th>meaning</th></tr>
+<tr><td><code>+$14</code></td><td>go: the host sets it to start a command</td></tr>
+<tr><td><code>+$18</code></td><td>status / completion. Bit 1 is the early release (<code>ReleaseHostEarly</code>): the host may continue once every pixmap the command touches is on the card</td></tr>
+<tr><td><code>+$1C</code></td><td>reply (only the host returns reply 2)</td></tr>
+<tr><td><code>+$48</code></td><td>command selector</td></tr>
+<tr><td><code>+$4C</code></td><td>sequence number</td></tr>
+<tr><td><code>+$50</code></td><td>argument count</td></tr>
+<tr><td><code>+$54</code></td><td>argument pointer: always packet + <code>$650</code></td></tr>
+</table></div>
+
+<h2 id="conventions">Register conventions</h2>
+<ul>
+<li><b>Flag registers</b> use only bit 31. Writers store <code>$FFFFFFFF</code>/0 or set bit 31; readers test bit 31.</li>
+<li><b>Serial registers</b> take one bit per write, from data bit 31, MSB first. A read returns the current MSB in bit 31.
+Reading a register back means N cycles of "read, write the same word back", which turns the register round once.</li>
+<li>The timing generator is reached through one serial data register, <code>$44C00000</code>: shift in 12 bits, then write any value
+to a timing register's address to latch them.</li>
+<li>Byte-wide parts (the RAMDAC) sit on data bits 31-24, the 68k's byte offset 0.</li>
+</ul>
+
+<h2 id="mfb">MFB registers <code>$44000000</code>-<code>$440000C8</code></h2>
+<p>Host offsets are <code>$04000000</code>-<code>$040000C8</code>. No code accesses <code>$6C</code>, <code>$74</code>, <code>$B0</code> or <code>$B4</code>.</p>
+<div class="tablewrap"><table>
+<tr><th>card</th><th>kind</th><th>meaning</th><th></th></tr>
+<tr><td><code>$44000000</code></td><td>serial 20</td><td><b>Display start.</b> The ROM always writes <code>$2000</code>; Boot scales it by 8 to offset <code>$10000</code>. On TV the driver's base is <code>$11400</code>, <code>$1400</code> past the start</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000004</code></td><td>serial 8</td><td><b>Load/Sync</b> (the original card's <code>JMFBLSR</code>): <code>$FF &lt;&lt; (8 − n)</code>, its low zero bits log2 of the timing clocks per 32-bit VRAM load</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000008</code></td><td>serial 16</td><td><code>$AAAA</code> at reset only</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$4400000C</code>-<code>$18</code></td><td>4 × bit 31</td><td><b>NuBus slot ID</b>, read by Boot (inverted)</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$4400001C</code>, <code>$20</code>, <code>$24</code></td><td>flag</td><td>Set at reset and after every mode change, where the original card sets <code>VRSTB</code>/<code>PIXSEL1</code>. 1.1 drops the <code>$24</code> write</td><td><span class="badge read">reading</span></td></tr>
+<tr><td><code>$44000028</code></td><td>flag</td><td><b>Am29000 run control</b>: 0 = held, −1 = runs. Most likely drives *RESET. The card never touches it</td><td><span class="badge read">reading, strong</span></td></tr>
+<tr><td><code>$4400002C</code>, <code>$30</code>, <code>$34</code></td><td>flag</td><td><b>Sense-line drive</b> for lines 0/1/2 (extended sense: drive one, read the other two)</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000038</code>, <code>$3C</code>, <code>$40</code></td><td>?</td><td>cleared before sensing</td><td><span class="badge read">reading</span></td></tr>
+<tr><td><code>$44000044</code>, <code>$48</code>, <code>$4C</code></td><td>bit 31 (read)</td><td><b>Monitor sense lines</b> 0/1/2 (<code>$44</code> is the code's MSB)</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000050</code></td><td>flag</td><td><b>Doorbell, host → card</b>: −1 raises INTR2, 0 acknowledges</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000054</code></td><td>flag</td><td><b>Video interrupt</b> to INTR2: −1 arms, 0 clears</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000058</code></td><td>flag</td><td><b>INTR1 source</b>, cleared by the INTR1 handler. Its hardware source is unknown</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$4400005C</code></td><td>flag</td><td>enables hardware handling of unaligned accesses; a 0/−1 pulse acknowledges a fault</td><td><span class="badge read">reading</span></td></tr>
+<tr><td><code>$44000064</code></td><td>bit 31 (read)</td><td>doorbell pending</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000068</code></td><td>bit 31 (read)</td><td>video interrupt pending</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000070</code></td><td>bit 31 (read)</td><td>the fault came from the unaligned-access logic</td><td><span class="badge read">reading</span></td></tr>
+<tr><td><code>$44000078</code></td><td>?</td><td>cleared at reset</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$4400007C</code></td><td>bit 31</td><td><b>1 = interleaved layout</b> (4-way word interleave)</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000080</code></td><td>bit 31</td><td><b>1 = linear layout</b>. The host always sets exactly one of <code>$7C</code>/<code>$80</code></td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$44000084</code></td><td>?</td><td>set at reset</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$44000088</code></td><td>flag</td><td>brackets the pager's 1 KB page fill (8 × <code>loadm</code>)</td><td><span class="badge read">reading</span></td></tr>
+<tr><td><code>$4400008C</code></td><td>bit 31</td><td>NOT flags bit 7; 0 during a page fill</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$44000090</code></td><td>bit 31</td><td>NOT flags bit 6</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$44000094</code>, <code>$98</code>, <code>$9C</code></td><td>bit 31 (read)</td><td><b>3-bit board configuration code</b>, reported in PublicOut+<code>$04</code> bits 24-26. <code>$9C</code> clear = board generation 2</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$440000A0</code></td><td>serial 12</td><td><b>Row stride</b>: rowBytes/8 linear, /4 interleaved, doubled on interlaced TV</td><td><span class="badge est">est.</span></td></tr>
+<tr><td><code>$440000A8</code></td><td>?</td><td>−1 for the Two-Page monitor only</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$440000AC</code>, <code>$B8</code>, <code>$BC</code></td><td>?</td><td>set at reset</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$440000C0</code></td><td>?</td><td>cleared at reset</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$440000C4</code></td><td>bit 31</td><td>video on: cleared at reset and set after the timing is loaded, where the original card sets <code>REFEN</code>/<code>VIDGO</code></td><td><span class="badge read">reading</span></td></tr>
+<tr><td><code>$440000C8</code></td><td>flag</td><td>paired-word write: while it is set, stores to even words also reach the odd ones (Antelope's interleave test)</td><td><span class="badge read">reading</span></td></tr>
+</table></div>
+
+<h2 id="timing">Timing generator (Stopwatch) <code>$44400000</code>, data <code>$44C00000</code></h2>
+<p>This is the original 8•24's "Stopwatch" timing chip, behind a serial interface. It has the same register
+offsets as System 7.1's <code>JMFB*.a</code> and as MAME's emulation of the original card. Each value is 12 bits:
+shift it into <code>$44C00000</code>, then write to <code>$44400000 + 4n</code> to latch it. Horizontal
+values are in timing-generator clocks, vertical ones in half-lines.</p>
+<div class="tablewrap"><table>
+<tr><th>n</th><th>address</th><th>meaning</th></tr>
+<tr><td>0, 1</td><td><code>$00</code>, <code>$04</code></td><td>always 3, 0</td></tr>
+<tr><td>2</td><td><code>$08</code></td><td>mid-line (half-line) point: hActive/2 on progressive monitors</td></tr>
+<tr><td>3-6</td><td><code>$0C</code>-<code>$18</code></td><td>horizontal active, back porch, sync, front porch, each <b>minus 2</b>. Total = sum + 8</td></tr>
+<tr><td>7, 8</td><td><code>$1C</code>, <code>$20</code></td><td>always 3, 0</td></tr>
+<tr><td>9-12</td><td><code>$24</code>-<code>$30</code></td><td>vertical active, back porch, sync, front porch, <b>in half-lines</b> (an odd total = interlaced)</td></tr>
+<tr><td>13</td><td><code>$34</code></td><td>composite parameter, used only on TV (<code>$6E</code> NTSC, <code>$5E</code> PAL; perhaps the equalising-pulse width)</td></tr>
+<tr><td>14</td><td><code>$38</code></td><td>serration point (H − hsync on the 12", H/2 − hsync on TV, H where there is none)</td></tr>
+<tr><td>15</td><td><code>$3C</code></td><td><b>control</b> (<code>SWICReg</code>)</td></tr>
+<tr><td></td><td><code>$48</code></td><td>write: <b>acknowledge the VBL slot interrupt</b> (the host's VBL task)</td></tr>
+<tr><td></td><td><code>$C0</code> / <code>$1C0</code></td><td>read: <b>load the status</b> into the serial register (Antelope uses <code>$C0</code>, the host <code>$1C0</code>)</td></tr>
+</table></div>
+<h3>Control (<code>$3C</code>)</h3>
+<div class="bits">
+  <div>…<span class="n">11-3</span></div><div>…</div><div>…</div><div>…</div><div>…</div>
+  <div class="on">line int off<span class="n">bit 2</span></div>
+  <div class="on">VBL int off<span class="n">bit 1</span></div>
+  <div class="on">SRST (run)<span class="n">bit 0</span></div>
+</div>
+<p>The GC writes 0 (held in soft reset while the timing is loaded), 1 (running, VBL interrupt on) and 3 (running, VBL interrupt off); it never sets bit 2.
+The original card writes 4, then 5, and 7 to disable. <span class="badge est">est.</span></p>
+<h3>Status</h3>
+<p>After the status load, the k-th "read, write back" of <code>$44C00000</code> returns status bit 12−k in bit 31.
+The host's WaitForVBlank does 10 of them, which gives <b>bit 2, VSP~</b> (vertical sync, active low). It waits for
+1, then 0, then 1, as the original card's WaitVSync does. Antelope's unused routines take the 7th read, bit 5 (meaning unknown).</p>
+
+<h2 id="ports">Serial chain <code>$44800000</code> and clock <code>$46800000</code></h2>
+<h3><code>$44800000</code>: a 137-bit configuration chain <span class="badge read">reading</span></h3>
+<p>Only PrimaryInit writes it, one bit per write from data bit 31: <code>$998</code>, <code>$8B88</code>, <code>$AAAD</code>,
+then values by board revision (<code>$9ACC</code>/<code>$9BCC</code>, <code>$8A9C</code>, <code>$88ACAC</code>/<code>$88ACBC</code>,
+<code>$53</code>/<code>$93</code>, <code>$2405B</code>/<code>$2409B</code>), a 4-bit field (1 for Two-Page, 2 otherwise) and <code>01</code>.
+It isn't the clock, and it isn't a Xilinx bitstream (no preamble, far too short). Most likely it configures the MFB, perhaps its
+memory timing. No field is decoded.</p>
+<h3><code>$46800000</code>: National DP8531 <span class="badge est">est.</span></h3>
+<p>16 long writes to one address, each <code>register &lt;&lt; 4 | nibble</code> in bits 7-0, then a settle delay of <code>$D00</code> loops.
+PCLK = 20 MHz × N / R / 2<sup>P</sup>, with N = registers 0-3, R = 4-6 and P = 9. Register 10 = <code>$D</code> (TTL outputs and LPF2 off),
+11 = 6 (N mode), 12 = 4 (VCO restart; 0 on TV), 13 = 1 (LCLK off). PrimaryInit loads the clock once; the video driver reloads it only for TV modes.</p>
+
+<h2 id="bus">Bus status <code>$46000000</code></h2>
+<div class="tablewrap"><table>
+<tr><th>bits</th><th>access</th><th>meaning</th><th></th></tr>
+<tr><td>1:0</td><td>read</td><td>NuBus response of the faulting cycle (0 ok, 1 error, 2 timeout, 3 retry)</td><td><span class="badge read">reading</span></td></tr>
+<tr><td>2</td><td>read</td><td>a burst to slot <i>n</i> failed: the fault handler drops slot <i>n</i> from the mask</td><td><span class="badge est">est.</span></td></tr>
+<tr><td>4</td><td>read</td><td>retry: resume at once</td><td><span class="badge read">reading</span></td></tr>
+<tr><td>15:12</td><td>read</td><td><b>board revision</b> (1 selects the second clock set; DRVR: 0 → generation 3, 1 → 4)</td><td><span class="badge est">est.</span></td></tr>
+<tr><td>31:16</td><td>write</td><td><b>per-slot burst enable</b> (master copy PublicIn+<code>$3C</code>; the kernel timer restores dropped slots every 65,536 ticks)</td><td><span class="badge est">est.</span></td></tr>
+</table></div>
+
+<h2 id="ramdac">RAMDAC <code>$46C00000</code>-<code>$46C00008</code></h2>
+<p>An 8-bit part on data bits 31-24. Address bits 3-2 select the register; <code>$46C0000C</code> is never accessed.
+There is no separate read-index or pixel-mask register.</p>
+<div class="tablewrap"><table>
+<tr><th>card</th><th>register</th><th>meaning</th></tr>
+<tr><td><code>$46C00000</code></td><td>CLUT address</td><td>one index for writing and reading back</td></tr>
+<tr><td><code>$46C00004</code></td><td>CLUT data</td><td>R, G, B in turn, then the index moves on (writes and reads)</td></tr>
+<tr><td><code>$46C00008</code></td><td>pixel bus control (PCBR0, the original card's <code>CLUTPBCR</code>)</td><td>timing-table long 0; readable (Boot derives the depth from it)</td></tr>
+</table></div>
+<h3>Pixel bus control byte (bits 31-24 of long 0)</h3>
+<div class="bits">
+  <div>always 1<span class="n">bit 31</span></div>
+  <div class="on">multiplex<span class="n">30</span></div>
+  <div class="on">multiplex<span class="n">29</span></div>
+  <div class="on">log2 depth<span class="n">28</span></div>
+  <div class="on">log2 depth<span class="n">27</span></div>
+  <div class="on">direct<span class="n">26</span></div>
+  <div class="on">direct<span class="n">25</span></div>
+  <div class="on">convolution<span class="n">24</span></div>
+</div>
+<ul>
+<li>Bits 28-27: log2 of the depth (1/2/4/8 bpp). Bits 26-25 ≠ 0: direct 24 bpp (<code>$9C</code> on the GC, <code>$9A</code> on the original card).</li>
+<li>Bits 30-29: pixel multiplex, log2 of the pixels per timing clock. 0 on the 13" and 12" and in 24 bpp; 2 (4:1) on Two-Page, Portrait and the convolved TV modes.</li>
+<li>Bit 24: convolution (the TV modes' 1:2:1 flicker filter). Bit 31 is always set; its meaning is unknown.</li>
+<li>Values: <code>$C0/$C8/$D0/$D8</code> (4:1, 1-8 bpp), <code>$80…$98</code>, <code>$9C</code> (1:1), <code>$C1…$D9</code> on TV.</li>
+<li><b>Rev B (AC842A)</b> adds PCBR1 ("RAMDAC index 1") for 16 bpp: PCBR0 = <code>$9E</code> (<code>$BE</code> at 2:1), then PCBR1 = <code>$C0</code>.
+The 1.1 ROM detects the AC842A by writing <code>$06</code> to PCBR0 and 0 to PCBR1, then reading PCBR0 back.</li>
+</ul>
+<p>In 24 bpp the CLUT is a per-channel gamma lookup. On a monochrome monitor the driver writes 0, 0 and the luminance, so only the blue channel carries the picture.</p>
+
+<h2 id="blockwrite">Block-write colour <code>$4CC00000</code>, <code>$4CC00004</code></h2>
+<p>Only Antelope uses these (FillLongs, Fill2Longs). It loads the colour, then stores to the frame buffer's
+bit-22 alias (<code>dst | $00400000</code>), so each store fills with that colour. This works only in the linear layout. No host code touches this range.</p>
+
+<h2 id="order">Mode programming order</h2>
+<p>This is the video driver's <code>sub_5FD4</code>, run after a WaitForVBlank:</p>
+<ol class="steps">
+<li><code>$46C00008</code> ← long 0 (pixel bus control).</li>
+<li><code>$44000080</code> (linear) and <code>$4400007C</code> ← long 1 (interleaved).</li>
+<li><code>$44000004</code> ← long 2 (8 bits), <code>$44000000</code> ← long 3 (20 bits), <code>$440000A0</code> ← long 4 (12 bits).</li>
+<li>TV modes only: the DP8531 ← 16 writes, then the settle delay.</li>
+<li><code>$4400001C</code>/<code>$20</code>/<code>$24</code> bit 31 set.</li>
+<li>Timing control ← 0, then timing registers 0-14 ← 15 longs.</li>
+<li><code>$440000C4</code> set, timing control ← 1, WaitForVBlank.</li>
+</ol>
+<p class="note">The original 8•24 follows the same shape: PBCR, CSR/LSR/base/row words, clock, <code>PIXSEL1</code>, delay,
+<code>VRSTB</code> (which also resets the Stopwatch), Stopwatch registers, SRST, <code>REFEN</code>, WaitVSync, <code>VIDGO</code>.</p>
+
+<h2 id="modes">Video modes and clocks (ROM 341-0812)</h2>
+<div class="tablewrap"><table>
+<tr><th>monitor (sRsrc)</th><th>resolution, depths</th><th>H active / bp / sync / fp</th><th>H total</th><th>V (half-lines)</th><th>lines</th><th>PCLK</th></tr>
+<tr><td>Two-Page (<code>$A3</code>)</td><td>1152×870, 1-8</td><td>288/34/32/10 (×4 px)</td><td>1456 px</td><td>1740/78/6/6</td><td>915</td><td>100.000 MHz</td></tr>
+<tr><td>Portrait (<code>$A1</code>)</td><td>640×870, 1-8</td><td>160/18/20/10 (×4 px)</td><td>832 px</td><td>1740/84/6/6</td><td>918</td><td>57.273 MHz</td></tr>
+<tr><td>13" (<code>$A6</code>)</td><td>640×480, 1-24</td><td>640/96/64/64</td><td>864</td><td>960/78/6/6</td><td>525</td><td>30.238 MHz</td></tr>
+<tr><td>12" (<code>$A2</code>)</td><td>512×384, 1-24</td><td>512/80/32/16</td><td>640</td><td>768/38/6/2</td><td>407</td><td>15.667 MHz</td></tr>
+<tr><td>NTSC 640×480 (<code>$AC</code>)</td><td>640×480, 1-24</td><td>640/38…64/60/42…16</td><td>780</td><td>481/32/6/6</td><td>262.5</td><td>49.091 MHz = 4 × 12.273</td></tr>
+<tr><td>NTSC 512×384 (<code>$A4</code>)</td><td>512×384, 1-24</td><td>512/98…120/60/110…88</td><td>780</td><td>433/80/6/6</td><td>262.5</td><td>49.091 MHz</td></tr>
+<tr><td>PAL 768×576 (<code>$A8</code>)</td><td>768×576, 1-8</td><td>768/53…81/69/54…26</td><td>944</td><td>576/39/5/5</td><td>312.5</td><td>59.000 MHz = 4 × 14.75</td></tr>
+<tr><td>PAL 640×480 (<code>$A0</code>)</td><td>640×480, 1-24</td><td>640/117…148/69/118…87</td><td>944</td><td>528/87/5/5</td><td>312.5</td><td>59.000 MHz</td></tr>
+</table></div>
+<p>Refresh rates: 66.7 Hz (13"), 60.15 Hz (12"), 75.0 Hz (Portrait) and 75.06 Hz (Two-Page); NTSC and PAL use the square-pixel 12.27/14.75 MHz timings.
+The TV tables trade back porch against front porch per depth, keeping the sum constant. The B-bank sResources (<code>$Bx</code>) drop 24 bpp.</p>
+<div class="tablewrap"><table>
+<tr><th>DP8531 table</th><th>N</th><th>R</th><th>P</th><th>PCLK</th></tr>
+<tr><td>Two-Page</td><td>190</td><td>19</td><td>1</td><td>100.000 MHz</td></tr>
+<tr><td>Portrait</td><td>126</td><td>22</td><td>1</td><td>57.273 MHz</td></tr>
+<tr><td>13"</td><td>127</td><td>21</td><td>2</td><td>30.238 MHz</td></tr>
+<tr><td>12"</td><td>94</td><td>15</td><td>3</td><td>15.667 MHz</td></tr>
+<tr><td>NTSC</td><td>540</td><td>55</td><td>2</td><td>49.091 MHz</td></tr>
+<tr><td>PAL</td><td>413</td><td>70</td><td>1</td><td>59.000 MHz</td></tr>
+</table></div>
+<p>The Rev B ROM (341-0266) adds the 16" and 21" Color displays and 16 bpp, and moves all timing into board sResource <code>$7E</code>.</p>
+
+<h2 id="open">Open hardware questions</h2>
+<ul>
+<li><b>Reset to <code>Boot</code>.</b> After reset the Am29000 fetches address 0 in ROM space. Nothing jumps to <code>$2003000</code>, so the custom chips most likely supply the first instructions.</li>
+<li><b>SRAM aliasing.</b> That host offsets 0 and <code>$02000000</code> reach the same 64 KB SRAM is inferred.</li>
+<li><b>The <code>$44800000</code> chain.</b> None of its 137 bits is decoded.</li>
+<li><b>RAMDAC bit 31.</b> It is always set; its meaning is unknown.</li>
+<li><b>Unknown MFB registers:</b> <code>$08</code>, <code>$38</code>-<code>$40</code>, <code>$78</code>, <code>$84</code>, <code>$8C</code>, <code>$90</code>, <code>$A8</code>-<code>$C0</code>; the source of INTR1.</li>
+<li><b>Board markings.</b> The MFB's exact part number and a few other chips are illegible in the photo.</li>
+</ul>
+
+<footer>Generated from <a href="control-panel/HOST_CARD_PROTOCOL.md">HOST_CARD_PROTOCOL.md</a> section 10 and
+<a href="HOW_IT_WORKS.md">HOW_IT_WORKS.md</a>, which carry the code addresses behind every row.</footer>
+</main>
+</div>
+</body>
+</html>

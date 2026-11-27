@@ -30,6 +30,7 @@ disassembler** used to lift the coprocessor's own code.
 ## Where things stand
 
 A one-page summary of how the card works: [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md).
+The memory layout and every register, as an HTML reference: [`HARDWARE.html`](HARDWARE.html).
 A guide to the listings (where to start, label and address conventions):
 [`READING_THE_LISTINGS.md`](READING_THE_LISTINGS.md).
 What the latest round of work changed: [`CHANGES.md`](CHANGES.md).
