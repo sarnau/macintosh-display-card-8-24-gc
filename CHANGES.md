@@ -1,4 +1,4 @@
-# What changed, 25-26 November 2026
+# What changed, 25-29 November 2026
 
 A summary of the work from the exact decryption of the firmware
 (`35a63a3`) onwards, grouped by topic. The commit log has the details; the
@@ -80,4 +80,17 @@ lists the earlier statements this work corrected.
   older sections were checked against the exact listings and renumbered.
 * New: [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md), a one-page overview;
   [`READING_THE_LISTINGS.md`](READING_THE_LISTINGS.md), a guide to the
-  listings; the README's open questions and bug table.
+  listings; the README's open questions and bug table;
+  [`HARDWARE.html`](HARDWARE.html), the memory layout and every register as
+  an HTML reference.
+
+## Tools
+
+* `control-panel/packet_decode.py` decodes a dump of the command packet:
+  status words, request mailbox, the selector by name, its arguments, the
+  StretchBits block, and the drawing stream through `dmo_decode.py`.
+* `control-panel/ghidra_export.py` writes Ghidra scripts for Antelope, the
+  kernel, `gc24`, the driver, the control panel and the INITs (both
+  releases). They place each program at its run address and apply the names
+  and comments of the listings; the card's programs need a 29K processor
+  module for disassembly.
