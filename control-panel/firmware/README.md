@@ -415,7 +415,7 @@ file's `.text` start (`$31DA8` is file 25's).
 
 **System 6 against System 7.** System 6 has 71 files, also 709 functions. Files
 0-27 are the same files in the same link order, and the library is identical.
-The differences:
+The differences, from System 6 to System 7:
 
 * file 4 shrank from 29 functions to 4: System 6's 26 16-bit arithmetic
   stubs (`$01378`-`$017C4`) are gone;

@@ -2615,8 +2615,8 @@ card-response timeout (unit `+$002`) to 2000 ticks for the call. Status
 54 (`$06D0`) calls it with `(-1, 0, &globals+$AA0)` and returns the result
 in `csParam+2`. The slot is filled at patch time (`DRVR` `$1076`-`$10A4`):
 gc24 entry #105 has ID `$FFFFFFFD` = -3, so `$A78 + 4·3` = `$A84` gets the
-entry's `+$28`, `bra.l GA_ControlFFFFFFFD` (`$13D8`), which passes its
-three arguments on to `sub_1404` (`$6C70`). DoOpen clears
+entry's `+$28`, `bra.l GA_ControlFFFFFFFD` (`$13D8`, to `$6C70`), which
+passes its three arguments on to `sub_1404`. DoOpen clears
 `globals+$AA0` (`DRVR` `$00FA`). The card's request 999 uses the same
 handle (`sub_6442` `$6594`: `sub_1404(999, p, globals+$AA0)`), so the
 module state is the one at `globals+$AA0`. No caller of Control or Status
