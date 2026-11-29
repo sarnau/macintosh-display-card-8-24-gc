@@ -1579,6 +1579,11 @@ is the one a QuickDraw picture makes.
 `dmo_decode.py DUMP` prints a stream from a raw dump of the buffer (for
 example from an emulator's memory at `$AC(a4)`); `--selftest` builds one
 record of every kind from this table and decodes it back.
+`packet_decode.py DUMP [--base ADDR] [--stream]` decodes the command packet
+itself from a dump of card memory: the status words, the request mailbox at
+`+$24`, the selector by name, the argument longs through `+$54`, the
+StretchBits block of `$15`, and for `$2D` the stream buffer named at
+`+$170`, which `--stream` passes to `dmo_decode.py`.
 
 After a StdText record the host advances its own pen by the measured width:
 the integer part to `pnLoc.h`, the fraction to `pnLocHFrac`. It writes both
