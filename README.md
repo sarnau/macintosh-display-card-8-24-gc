@@ -23,7 +23,9 @@ the Slot Manager `SEBlock`/`SpBlock` layouts) where available.
 Disassembly of the `8•24 GC` control panel (`cdev`) and its `gc24` QuickDraw
 accelerator engine, plus a from-scratch **ACEF unpacker** (the card's
 Am29000 COFF firmware container format) and a from-scratch **Am29000
-disassembler** used to lift the coprocessor's own code.
+disassembler** used to lift the coprocessor's own code. `ghidra_export.py`
+writes Ghidra scripts that apply the listings' names, comments and the
+card's memory map to a raw import of each program.
 
 → see [`control-panel/README.md`](control-panel/README.md)
 

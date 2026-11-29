@@ -334,6 +334,45 @@ dumps `ACEF_100.bin`, `ACEF_1.bin`, `DRVR_-4048.bin`, the INITs and the cdev;
 `acef_unpack.py` then unpacks the ACEFs and `apply_reloc.py` applies the
 relocations (see `firmware/README.md`).
 
+## Starting in Ghidra (`ghidra_export.py`)
+
+`python3 -s -E control-panel/ghidra_export.py OUTDIR` (from the repo root)
+writes one Ghidra script (Java, so it needs no Python inside Ghidra) per
+program to OUTDIR: `GC_Antelope_S7`/`_S6`, `GC_Runtime_S7`/`_S6`,
+`GC_gc24_S7`/`_S6`, `GC_DRVR`, `GC_cdev`, `GC_INIT_main`, `GC_INIT_DSInit`.
+The scripts are generated from the listings and `../HARDWARE.html` and are
+not committed. Import the program's file as Raw Binary at base 0, put the
+script in a script directory and run it; the header of each script names
+the file and the language.
+
+* **Antelope**: import `firmware/ACEF_100_Antelope/firmware_image.bin`. The
+  script moves the sections to their places on a stock card (`.text`
+  `$4C1BD400`, data `$4C1FA000`, `.bss` `$4C1FCAB8`, `Code` `$4C00F000`;
+  pass `0x4C3FFFFF` or `0x4D7FFFFF` as the script argument for 2 or 8 MB of
+  SIMMs) and re-applies the relocations for those addresses (3,821 in
+  System 7, 3,999 in System 6). It adds the functions (System 7: 768, 709
+  named), the 59 file starts, the banners and line comments of `text.asm`,
+  and the pointers of `.lit`/`.data`.
+* **Runtime**: import `firmware/ACEF_1_Runtime/Hand.bin`; the script loads
+  the other section files from the same directory, at their fixed
+  addresses (Hand `$2000000`, Boot `$2003000`, Vec, PrivNZ, PublicIn,
+  PublicOut, VidComm). Function names come from `Hand.asm`'s banners and
+  the vector-66 service table.
+* **68k code**: import the resource that `extract_resources.py` writes
+  (`gc24_-4048.bin`, `DRVR_-4048.bin`, `cdev_-4064.bin`, `INIT_-4048.bin`,
+  `INIT_-4080.bin`) with language `68000:BE:32:MC68020`.
+
+Both card scripts also label the card's registers and shared areas (MFB,
+Stopwatch, RAMDAC, PublicIn/PublicOut fields, the command packet) from
+`HARDWARE.html`, and cover the rest of the address map with uninitialised
+blocks. Stock Ghidra has no Am29000 processor. With a community Am29000
+SLEIGH module the card scripts also disassemble and create the functions;
+without one, import with `DATA:BE:64:default` (compiler spec `pointer32`)
+and get the memory map, labels, comments and relocated pointers only. Each
+script checks some bytes of the import against the listing first and
+refuses to run twice on one program. Tested with Ghidra 12.1 headless
+(compiles against 11.1 and 11.4 as well).
+
 ## Status / what's next
 
 Delivered: the resource map, the 68k/Am29000 split, the commented **`cdev`**,
