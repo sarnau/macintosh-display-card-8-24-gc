@@ -390,7 +390,8 @@ boot-time **`INIT`**s. Remaining, on request:
   `antelope_modules.py` lists the object files an Antelope image was linked
   from, `antelope_compare.py` compares the two releases function by function,
   and `antelope_hif_stubs.py` checks the HIF stubs against AMD's library
-  source. Open points are in the "Still open" list in `HOST_CARD_PROTOCOL.md`.
+  source. `packet_decode.py` and `dmo_decode.py` decode dumps of the
+  command packet and of the drawing stream. Open points are in the "Still open" list in `HOST_CARD_PROTOCOL.md`.
 * **System 6 host side** — `gc24_sw11.s` is a plain disassembly of the System 6
   package's `gc24` (42 KB, 105 × 44-byte dispatch entries; made by
   `gc24_sw11_dasm.py` with capstone from `gc24_sw11_notes.py`). All 200

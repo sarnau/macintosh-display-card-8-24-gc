@@ -31,7 +31,7 @@ sections; its overview names the important functions with addresses.
 offset in the resource (or ROM), the bytes, the instruction, and a comment
 after `;`. Comment blocks start with `*`. Labels are `sub_xxxx` (call
 targets), `Lxxxx` (branch targets) or names (`EngineDispatch`, `GA_<trap>`
-for a patch handler, `Ctl_…`/`Sts_…` for driver calls). `[name]` in a
+for a patch handler, `Sts_…` for driver Status calls). `[name]` in a
 comment tags a field of a known structure. The `.s` files are annotated by
 hand; only their comments change, never the address or byte columns.
 

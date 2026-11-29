@@ -176,7 +176,7 @@ and `$BF` set or clear the `OPS` bits SM (supervisor mode) and DI
 - bit 31 of the RAMDAC's pixel bus control byte, always set (10.8), and whether the host's slot offsets 0 (the RAM test) and `$02000000` (the kernel) are the same SRAM (section 1).
 
 **Settled, for orientation:** the System 6 Antelope is exact too (section
-10): 620 of its 769 functions are identical to System 7's; it has
+9): 620 of its 769 functions are identical to System 7's; it has
 placeholders for the 16-bit arithmetic modes and an Apple Video (`'rpza'`)
 codec behind commands `$39`-`$3B`, with a QuickTime codec component on the
 host (`gc24_sw11.s` `$9510`). The pixel clock is a DP8531 (10.8); the RAMDAC
