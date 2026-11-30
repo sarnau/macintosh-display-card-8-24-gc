@@ -4867,8 +4867,10 @@ it returns the slot base (fixed in 1.0); a simpler ChkMode (no RAM512K or
 underscan gate for 24 bpp); NTSC 512×384 porches shifted by 8 pixels; the
 PAL 640×480 boot table is 616 pixels wide ("PAL Display 616*460") while its
 driver table and VPBlocks say 640×480; mPageCnt 0 and one more unterminated
-mode list; no `-1` write to `$44000024`. SecondaryInit, the `$44800000`
-stream and most of the driver are byte-identical.
+mode list; no `-1` write to MFB `+$90` (host `$04000090`, 1.0 `$2130`).
+The `$44800000` stream is byte-identical; SecondaryInit differs only in
+the GFlags offset of the smaller driver storage (`$3072`), and most of the
+driver only by that storage shift (`extracted-source/rom-1.0a16/README.md`).
 
 ### 10.11 The original 8•24 and MAME's emulation of it
 
