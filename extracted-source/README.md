@@ -173,10 +173,15 @@ the driver logic and names carry over.
   byte-identical ROM would need the original macros, the data tables, and the
   declaration-ROM layout tooling.
 
-## The later ROM 1.1
+## The later ROM 1.1 and the prerelease 1.0a16
 
-[`rom-1.1/`](rom-1.1/) holds plain listings of the later declaration ROM
-`341-0266` ("MDC 8•24 GC 1.1", 1991): PrimaryInit, SecondaryInit, the video
-driver and a decoded sResource dump, made by `../control-panel/rom11_dasm.py`
-(the ROM itself is not in the repo). What changed from 1.0 is in
+[`rom-1.1/`](rom-1.1/) holds listings of the later declaration ROM
+`341-0266` ("MDC 8•24 GC 1.1", 1991) and [`rom-1.0a16/`](rom-1.0a16/) those
+of the prerelease 1.0a16 (June 1990): PrimaryInit, SecondaryInit, the video
+driver and a decoded sResource dump each, made by
+`../control-panel/rom11_dasm.py` (the ROMs themselves are not in the repo).
+The script aligns each listing with the 1.0 listing here and carries its
+comments over to the identical instructions; the code new in a ROM is
+commented by hand. What changed from 1.0 is in `rom-1.1/README.md`,
+`rom-1.0a16/README.md` (every difference) and
 `../control-panel/HOST_CARD_PROTOCOL.md` section 10.10.

@@ -1,4 +1,4 @@
-sResources of the 8*24 GC declaration ROM 341-0266 ("MDC 8*24 GC 1.1")
+sResources of the 8*24 GC later declaration ROM 341-0266 ("MDC 8*24 GC 1.1", 16-Sep-91, 64 KB, data $0000-$5141)
 Written by control-panel/rom11_dasm.py from the ROM image; decoded, not annotated.
 Offsets are ROM byte offsets (ByteLanes $E1: one ROM byte per NuBus long).
 Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
@@ -145,7 +145,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
   $7E vendor: timing   $027C  timing sBlocks, one per video sRsrc id (decoded below)
 
 == Video sRsrcs
-  id bits (10.10): 2-0 monitor, 3 other TV size, 4 24-bit bank, 5 16 bpp, 6 unconvolved TV
+  id bits: 2-0 monitor, 3 other TV size, 4 24-bit bank, 5 16 bpp, 6 unconvolved TV (10.10)
 
 -- sRsrc $80 ($1A66)  [PAL 640]
    $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
@@ -928,7 +928,8 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
   header: length, pages (12 bytes: 6 for 32-bit, 6 for 24-bit addressing), 6 rowBytes,
   vRes, 16 DP8531 clock writes (byte = register<<4 | nibble; N = nibbles 0-3,
   R = 4-6, P = 9; PCLK = 20 MHz * N / R / 2^P); then one 40-byte record per depth
-  (1, 2, 4, 8, 16, 32 bpp), with 6 more bytes after the first; TV blocks end with a
+  (1, 2, 4, 8, 16, 32 bpp), with 6 more bytes after the first (its 16th timing word,
+  then PrimaryInit's gray fill: rows - 1, longs per row - 1); TV blocks end with a
   second clock (direct modes).  Record: L0 (RAMDAC mode in the high byte), L1 (reg $7C),
   L2 (reg $04, 8 bits), L3 (reg $00, 20 bits), L4 (reg $A0, 12 bits), 15 timing words.
 
@@ -937,7 +938,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 256 512 576 1152 0 0   vRes 870
    clock  0e 1b 20 30 43 51 60 70 80 91 ad b6 c4 d1 e0 f0   N=190 R=19 P=1  PCLK=100.000 MHz
     1 bpp L0 $C000 L1 $0 L2 $F8 L3 $2000 L4 $020  timing 003 000 090 11e 020 01e 008 003 000 6cc 04e 006 006 000 16c
-          +6 bytes after record 0: $2 $365 $3F
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $365, longs-1 $3F
     2 bpp L0 $C800 L1 $0 L2 $FC L3 $2000 L4 $040  timing 003 000 090 11e 020 01e 008 003 000 6cc 04e 006 006 000 16c
     4 bpp L0 $D000 L1 $0 L2 $FE L3 $2000 L4 $048  timing 003 000 090 11e 020 01e 008 003 000 6cc 04e 006 006 000 16c
     8 bpp L0 $D800 L1 $0 L2 $FF L3 $2000 L4 $090  timing 003 000 090 11e 020 01e 008 003 000 6cc 04e 006 006 000 16c
@@ -947,7 +948,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 128 256 512 1024 0 0   vRes 870
    clock  0e 17 20 30 46 51 60 70 80 91 ad b6 c4 d1 e0 f0   N=126 R=22 P=1  PCLK=57.273 MHz
     1 bpp L0 $C000 L1 $0 L2 $F8 L3 $2000 L4 $010  timing 003 000 050 09e 010 012 008 003 000 6cc 054 006 006 000 0d0
-          +6 bytes after record 0: $2 $365 $1F
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $365, longs-1 $1F
     2 bpp L0 $C800 L1 $0 L2 $FC L3 $2000 L4 $020  timing 003 000 050 09e 010 012 008 003 000 6cc 054 006 006 000 0d0
     4 bpp L0 $D000 L1 $0 L2 $FE L3 $2000 L4 $040  timing 003 000 050 09e 010 012 008 003 000 6cc 054 006 006 000 0d0
     8 bpp L0 $D800 L1 $0 L2 $FF L3 $2000 L4 $080  timing 003 000 050 09e 010 012 008 003 000 6cc 054 006 006 000 0d0
@@ -957,7 +958,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 128 256 512 1024 1664 0   vRes 624
    clock  0e 17 20 30 46 51 60 70 80 91 ad b6 c4 d1 e0 f0   N=126 R=22 P=1  PCLK=57.273 MHz
     1 bpp L0 $A000 L1 $0 L2 $F0 L3 $2000 L4 $010  timing 003 000 0cb 19e 067 01e 015 003 000 4e0 04e 006 002 000 100
-          +6 bytes after record 0: $2 $26F $1F
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $26F, longs-1 $1F
     2 bpp L0 $A800 L1 $0 L2 $F8 L3 $2000 L4 $020  timing 003 000 0cb 19e 067 01e 015 003 000 4e0 04e 006 002 000 100
     4 bpp L0 $B000 L1 $0 L2 $FC L3 $2000 L4 $040  timing 003 000 0cb 19e 067 01e 015 003 000 4e0 04e 006 002 000 100
     8 bpp L0 $B800 L1 $0 L2 $FE L3 $2000 L4 $080  timing 003 000 0cb 19e 067 01e 015 003 000 4e0 04e 006 002 000 100
@@ -968,7 +969,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 128 256 320 640 1280 2560   vRes 480
    clock  0f 17 20 30 45 51 60 70 80 92 ad b6 c4 d1 e0 f0   N=127 R=21 P=2  PCLK=30.238 MHz
     1 bpp L0 $8000 L1 $0 L2 $E0 L3 $2000 L4 $010  timing 003 000 140 27e 05e 03e 03e 003 000 3c0 04e 006 006 000 360
-          +6 bytes after record 0: $2 $1DF $1F
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $1DF, longs-1 $1F
     2 bpp L0 $8800 L1 $0 L2 $F0 L3 $2000 L4 $020  timing 003 000 140 27e 05e 03e 03e 003 000 3c0 04e 006 006 000 360
     4 bpp L0 $9000 L1 $0 L2 $F8 L3 $2000 L4 $028  timing 003 000 140 27e 05e 03e 03e 003 000 3c0 04e 006 006 000 360
     8 bpp L0 $9800 L1 $0 L2 $FC L3 $2000 L4 $050  timing 003 000 140 27e 05e 03e 03e 003 000 3c0 04e 006 006 000 360
@@ -980,7 +981,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 64 128 256 512 1024 2048   vRes 384
    clock  0e 15 20 30 4f 50 60 70 80 93 ad b6 c4 d1 e0 f0   N=94 R=15 P=3  PCLK=15.667 MHz
     1 bpp L0 $8000 L1 $0 L2 $E0 L3 $2000 L4 $008  timing 003 000 100 1fe 04e 01e 00e 003 000 300 026 006 002 000 260
-          +6 bytes after record 0: $2 $17F $F
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $17F, longs-1 $F
     2 bpp L0 $8800 L1 $0 L2 $F0 L3 $2000 L4 $010  timing 003 000 100 1fe 04e 01e 00e 003 000 300 026 006 002 000 260
     4 bpp L0 $9000 L1 $0 L2 $F8 L3 $2000 L4 $020  timing 003 000 100 1fe 04e 01e 00e 003 000 300 026 006 002 000 260
     8 bpp L0 $9800 L1 $0 L2 $FC L3 $2000 L4 $040  timing 003 000 100 1fe 04e 01e 00e 003 000 300 026 006 002 000 260
@@ -992,7 +993,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 1280 2560   vRes 480
    clock  0c 11 22 30 47 53 60 70 80 94 ad b6 c0 d1 e0 f0   N=540 R=55 P=4  PCLK=12.273 MHz
     1 bpp L0 $8000 L1 $0 L2 $E0 L3 $2000 L4 $100  timing 003 000 10a 27e 03e 03a 00e 003 000 1e1 020 006 006 06e 14a
-          +6 bytes after record 0: $2 $1DF $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $1DF, longs-1 $FF
     2 bpp L0 $8800 L1 $0 L2 $F0 L3 $2000 L4 $100  timing 003 000 10a 27e 03e 03a 00e 003 000 1e1 020 006 006 06e 14a
     4 bpp L0 $9000 L1 $0 L2 $F8 L3 $2000 L4 $100  timing 003 000 10a 27e 03e 03a 00e 003 000 1e1 020 006 006 06e 14a
     8 bpp L0 $9800 L1 $0 L2 $FC L3 $2000 L4 $100  timing 003 000 10a 27e 03e 03a 00e 003 000 1e1 020 006 006 06e 14a
@@ -1005,7 +1006,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 1280 2560   vRes 480
    clock  0c 11 22 30 47 53 60 70 80 92 ad b6 c0 d1 e0 f0   N=540 R=55 P=2  PCLK=49.091 MHz
     1 bpp L0 $C100 L1 $1 L2 $F8 L3 $2000 L4 $200  timing 003 000 120 27e 024 03a 028 003 000 1e1 020 006 006 06e 14a
-          +6 bytes after record 0: $2 $1DF $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $1DF, longs-1 $FF
     2 bpp L0 $C900 L1 $1 L2 $FC L3 $2000 L4 $200  timing 003 000 116 27e 032 03a 01a 003 000 1e1 020 006 006 06e 14a
     4 bpp L0 $D100 L1 $1 L2 $FE L3 $2000 L4 $200  timing 003 000 10f 27e 039 03a 013 003 000 1e1 020 006 006 06e 14a
     8 bpp L0 $D900 L1 $1 L2 $FF L3 $2000 L4 $200  timing 003 000 10a 27e 03e 03a 00e 003 000 1e1 020 006 006 06e 14a
@@ -1018,7 +1019,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 1280 2560   vRes 384
    clock  0c 11 22 30 47 53 60 70 80 94 ad b6 c0 d1 e0 f0   N=540 R=55 P=4  PCLK=12.273 MHz
     1 bpp L0 $8000 L1 $0 L2 $E0 L3 $2000 L4 $100  timing 003 000 0d2 1fe 076 03a 056 003 000 1b1 050 006 006 06e 14a
-          +6 bytes after record 0: $2 $17F $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $17F, longs-1 $FF
     2 bpp L0 $8800 L1 $0 L2 $F0 L3 $2000 L4 $100  timing 003 000 0d2 1fe 076 03a 056 003 000 1b1 050 006 006 06e 14a
     4 bpp L0 $9000 L1 $0 L2 $F8 L3 $2000 L4 $100  timing 003 000 0d2 1fe 076 03a 056 003 000 1b1 050 006 006 06e 14a
     8 bpp L0 $9800 L1 $0 L2 $FC L3 $2000 L4 $100  timing 003 000 0d2 1fe 076 03a 056 003 000 1b1 050 006 006 06e 14a
@@ -1031,7 +1032,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 1280 2560   vRes 384
    clock  0c 11 22 30 47 53 60 70 80 92 ad b6 c0 d1 e0 f0   N=540 R=55 P=2  PCLK=49.091 MHz
     1 bpp L0 $C100 L1 $1 L2 $F8 L3 $2000 L4 $200  timing 003 000 0e0 1fe 060 03a 06c 003 000 1b1 050 006 006 06e 14a
-          +6 bytes after record 0: $2 $17F $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $17F, longs-1 $FF
     2 bpp L0 $C900 L1 $1 L2 $FC L3 $2000 L4 $200  timing 003 000 0d8 1fe 06a 03a 062 003 000 1b1 050 006 006 06e 14a
     4 bpp L0 $D100 L1 $1 L2 $FE L3 $2000 L4 $200  timing 003 000 0d1 1fe 071 03a 05b 003 000 1b1 050 006 006 06e 14a
     8 bpp L0 $D900 L1 $1 L2 $FF L3 $2000 L4 $200  timing 003 000 0cc 1fe 076 03a 056 003 000 1b1 050 006 006 06e 14a
@@ -1044,7 +1045,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 2560 2560   vRes 576
    clock  0d 19 21 30 46 54 60 71 81 93 ad b6 c0 d1 e0 f0   N=413 R=70 P=3  PCLK=14.750 MHz
     1 bpp L0 $8000 L1 $0 L2 $E0 L3 $2000 L4 $100  timing 003 000 15e 2fe 04f 043 018 003 000 240 027 005 005 05e 193
-          +6 bytes after record 0: $2 $23F $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $23F, longs-1 $FF
     2 bpp L0 $8800 L1 $0 L2 $F0 L3 $2000 L4 $100  timing 003 000 14e 2fe 04f 043 018 003 000 240 027 005 005 05e 193
     4 bpp L0 $9000 L1 $0 L2 $F8 L3 $2000 L4 $100  timing 003 000 146 2fe 04f 043 018 003 000 240 027 005 005 05e 193
     8 bpp L0 $9800 L1 $0 L2 $FC L3 $2000 L4 $100  timing 003 000 142 2fe 04f 043 018 003 000 240 027 005 005 05e 193
@@ -1055,7 +1056,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 2560 2560   vRes 576
    clock  0d 19 21 30 46 54 60 71 81 91 ad b6 c0 d1 e0 f0   N=413 R=70 P=1  PCLK=59.000 MHz
     1 bpp L0 $C100 L1 $1 L2 $F8 L3 $2000 L4 $200  timing 003 000 15e 2fe 033 043 034 003 000 240 027 005 005 05e 193
-          +6 bytes after record 0: $2 $23F $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $23F, longs-1 $FF
     2 bpp L0 $C900 L1 $1 L2 $FC L3 $2000 L4 $200  timing 003 000 14e 2fe 043 043 024 003 000 240 027 005 005 05e 193
     4 bpp L0 $D100 L1 $1 L2 $FE L3 $2000 L4 $200  timing 003 000 146 2fe 04b 043 01c 003 000 240 027 005 005 05e 193
     8 bpp L0 $D900 L1 $1 L2 $FF L3 $2000 L4 $200  timing 003 000 142 2fe 04f 043 018 003 000 240 027 005 005 05e 193
@@ -1068,7 +1069,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 2560 2560   vRes 480
    clock  0d 19 21 30 46 54 60 71 81 93 ad b6 c0 d1 e0 f0   N=413 R=70 P=3  PCLK=14.750 MHz
     1 bpp L0 $8000 L1 $0 L2 $E0 L3 $2000 L4 $100  timing 003 000 120 27e 08f 043 058 003 000 210 057 005 005 05e 193
-          +6 bytes after record 0: $2 $1DF $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $1DF, longs-1 $FF
     2 bpp L0 $8800 L1 $0 L2 $F0 L3 $2000 L4 $100  timing 003 000 110 27e 08f 043 058 003 000 210 057 005 005 05e 193
     4 bpp L0 $9000 L1 $0 L2 $F8 L3 $2000 L4 $100  timing 003 000 108 27e 08f 043 058 003 000 210 057 005 005 05e 193
     8 bpp L0 $9800 L1 $0 L2 $FC L3 $2000 L4 $100  timing 003 000 104 27e 08f 043 058 003 000 210 057 005 005 05e 193
@@ -1081,7 +1082,7 @@ Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
    rowBytes 1024 1024 1024 1024 2560 2560   vRes 480
    clock  0d 19 21 30 46 54 60 71 81 91 ad b6 c0 d1 e0 f0   N=413 R=70 P=1  PCLK=59.000 MHz
     1 bpp L0 $C100 L1 $1 L2 $F8 L3 $2000 L4 $200  timing 003 000 120 27e 073 043 074 003 000 210 057 005 005 05e 193
-          +6 bytes after record 0: $2 $1DF $FF
+          +6 bytes after record 0: reg 15 $2, gray fill rows-1 $1DF, longs-1 $FF
     2 bpp L0 $C900 L1 $1 L2 $FC L3 $2000 L4 $200  timing 003 000 110 27e 083 043 064 003 000 210 057 005 005 05e 193
     4 bpp L0 $D100 L1 $1 L2 $FE L3 $2000 L4 $200  timing 003 000 108 27e 08b 043 05c 003 000 210 057 005 005 05e 193
     8 bpp L0 $D900 L1 $1 L2 $FF L3 $2000 L4 $200  timing 003 000 104 27e 08f 043 058 003 000 210 057 005 005 05e 193

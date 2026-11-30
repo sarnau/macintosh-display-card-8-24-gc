@@ -1,0 +1,288 @@
+sResources of the 8*24 GC prerelease declaration ROM 1.0a16 (RevLevel '100a16 2729344499' = 27 June 1990, PartNum '341-0812', 32 KB)
+Written by control-panel/rom11_dasm.py from the ROM image; decoded, not annotated.
+Offsets are ROM byte offsets (ByteLanes $E1: one ROM byte per NuBus long).
+Video sRsrc id bits and the monitor names: HOST_CARD_PROTOCOL.md section 10.10.
+
+== Format block ($7FEC)
+  DirectoryOffset  $FFA014 -> directory at $2000
+  Length           $00006000
+  CRC              $4740028D
+  RevisionLevel    1
+  Format           1
+  TestPattern      $5A932BC7
+  Reserved         $00
+  ByteLanes        $E1
+
+== sResource directory ($2000, 17 entries)
+  $01 -> $2048  Macintosh Display Card 8•24 GC
+  $A0 -> $34A4  Display_Video_Apple_MDCGC
+  $A1 -> $323C  Display_Video_Apple_MDCGC
+  $A2 -> $3310  Display_Video_Apple_MDCGC
+  $A3 -> $31D8  Display_Video_Apple_MDCGC
+  $A4 -> $33E0  Display_Video_Apple_MDCGC
+  $A6 -> $32A4  Display_Video_Apple_MDCGC
+  $A8 -> $3444  Display_Video_Apple_MDCGC
+  $AC -> $337C  Display_Video_Apple_MDCGC
+  $B0 -> $34DC  Display_Video_Apple_MDCGC
+  $B1 -> $3274  Display_Video_Apple_MDCGC
+  $B2 -> $334C  Display_Video_Apple_MDCGC
+  $B3 -> $3210  Display_Video_Apple_MDCGC
+  $B4 -> $3418  Display_Video_Apple_MDCGC
+  $B6 -> $32E0  Display_Video_Apple_MDCGC
+  $B8 -> $3478  Display_Video_Apple_MDCGC
+  $BC -> $33B4  Display_Video_Apple_MDCGC
+
+== Board sRsrc $01 ($2048)
+  $01 sRsrcType        $206C  cat 1 type 0 DrSW 0 DrHW 0
+  $02 sRsrcName        $2074  'Macintosh Display Card 8•24 GC'
+  $20 BoardId          immediate $00002C
+  $22 PrimaryInit      $2094  sExecBlock len $E1E rev 2 cpu 2, code at $20A0 (PrimaryInit.s)
+  $24 VendorInfo       $2EB2
+        VendorId   'Apple Computer INC.'
+        RevLevel   '100a16 2729344499'
+        PartNum    '341-0812'
+  $26 SecondaryInit    $2EF4  sExecBlock len $1B0 rev 2 cpu 2, code at $2F00 (SecondaryInit.s)
+  $41 vendor: names    $30A4  monitor-name records (sBlock: length, $02, monitor code, name)
+        $A0 -> $31A0  len $1A  $02 code  6  'PAL Display 616*460'
+        $A1 -> $313E  len $1E  $02 code  3  'Mac II Portrait Monitor'
+        $A2 -> $3180  len $20  $02 code  5  'Mac II Medium-Res Monitor'
+        $A3 -> $315C  len $24  $02 code  4  'Mac II Two-Page Mono Monitor'
+        $A4 -> $3106  len $1C  $02 code  1  'NTSC Display, 512*384'
+        $A6 -> $30E8  len $1E  $02 code  0  'Mac II High-Res Monitor'
+        $A8 -> $31BA  len $1A  $02 code  7  'PAL Display 768*576'
+        $AC -> $3122  len $1C  $02 code  2  'NTSC Display, 640*480'
+        $B0 -> $31A0  len $1A  $02 code  6  'PAL Display 616*460'
+        $B1 -> $313E  len $1E  $02 code  3  'Mac II Portrait Monitor'
+        $B2 -> $3180  len $20  $02 code  5  'Mac II Medium-Res Monitor'
+        $B3 -> $315C  len $24  $02 code  4  'Mac II Two-Page Mono Monitor'
+        $B4 -> $3106  len $1C  $02 code  1  'NTSC Display, 512*384'
+        $B6 -> $30E8  len $1E  $02 code  0  'Mac II High-Res Monitor'
+        $B8 -> $31BA  len $1A  $02 code  7  'PAL Display 768*576'
+        $BC -> $3122  len $1C  $02 code  2  'NTSC Display, 640*480'
+  $70 vendor-specific  offset $001170 -> $31D4, bytes there: 80 8f 80 0f 01 00 03 30
+
+== Video sRsrcs
+  id bits: 2-0 monitor (code 2 Medium-Res, 6 High-Res), 3 other TV size, 4 bank B (1.0's layout)
+
+-- sRsrc $A0 ($34A4)  [PAL 640]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $80 mode $80      $6944  pages 0 devType 0  VPBlock $6A96: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6BB4  pages 0 devType 0  VPBlock $6D06: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6E24  pages 0 devType 0  VPBlock $6F76: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7090  pages 0 devType 0  VPBlock $71E6: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+   $84 mode $84      $7264  pages 0 devType 2  VPBlock $735A: base $11400 rowBytes 2560 bounds (0,0,480,640) 640x480  32 bpp (type 16, 3 x 8)  res 72/72 dpi
+
+-- sRsrc $A1 ($323C)  [Portrait]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $40 sGammaDir     $637A  $80:'Mac II Portrait Gamma table'
+   $80 mode $80      $6884  pages 0 devType 0  VPBlock $6982: base $10000 rowBytes 128 bounds (0,0,870,640) 640x870  1 bpp (type 0, 1 x 1)  res 80/80 dpi
+   $81 mode $81      $6AF4  pages 0 devType 0  VPBlock $6BF2: base $10000 rowBytes 256 bounds (0,0,870,640) 640x870  2 bpp (type 0, 1 x 2)  res 80/80 dpi
+   $82 mode $82      $6D64  pages 0 devType 0  VPBlock $6E62: base $10000 rowBytes 512 bounds (0,0,870,640) 640x870  4 bpp (type 0, 1 x 4)  res 80/80 dpi
+   $83 mode $83      $6FD4  pages 0 devType 0  VPBlock $70D2: base $10000 rowBytes 1024 bounds (0,0,870,640) 640x870  8 bpp (type 0, 1 x 8)  res 80/80 dpi
+
+-- sRsrc $A2 ($3310)  [12"]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $40 sGammaDir     $6382  $80:'Mac II Medium-Res Gamma table'
+   $80 mode $80      $68C4  pages 0 devType 0  VPBlock $69DE: base $10000 rowBytes 64 bounds (0,0,384,512) 512x384  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B34  pages 0 devType 0  VPBlock $6C4E: base $10000 rowBytes 128 bounds (0,0,384,512) 512x384  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6DA0  pages 0 devType 0  VPBlock $6EBE: base $10000 rowBytes 256 bounds (0,0,384,512) 512x384  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7014  pages 0 devType 0  VPBlock $712E: base $10000 rowBytes 512 bounds (0,0,384,512) 512x384  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+   $84 mode $84      $7224  pages 0 devType 2  VPBlock $72A2: base $10000 rowBytes 2048 bounds (0,0,384,512) 512x384  32 bpp (type 16, 3 x 8)  res 72/72 dpi
+
+-- sRsrc $A3 ($31D8)  [Two-Page]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $40 sGammaDir     $638A  $80:'Mac II two page Gamma table'
+   $80 mode $80      $6864  pages 0 devType 0  VPBlock $6954: base $10000 rowBytes 256 bounds (0,0,870,1152) 1152x870  1 bpp (type 0, 1 x 1)  res 77/77 dpi
+   $81 mode $81      $6AD4  pages 0 devType 0  VPBlock $6BC4: base $10000 rowBytes 512 bounds (0,0,870,1152) 1152x870  2 bpp (type 0, 1 x 2)  res 77/77 dpi
+   $82 mode $82      $6D44  pages 0 devType 0  VPBlock $6E34: base $10000 rowBytes 576 bounds (0,0,870,1152) 1152x870  4 bpp (type 0, 1 x 4)  res 77/77 dpi
+   $83 mode $83      $6FB4  pages 0 devType 0  VPBlock $70A4: base $10000 rowBytes 1152 bounds (0,0,870,1152) 1152x870  8 bpp (type 0, 1 x 8)  res 77/77 dpi
+
+-- sRsrc $A4 ($33E0)  [NTSC 512]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $80 mode $80      $6904  pages 0 devType 0  VPBlock $6A3A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B74  pages 0 devType 0  VPBlock $6CAA: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6DE4  pages 0 devType 0  VPBlock $6F1A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7050  pages 0 devType 0  VPBlock $718A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+   $84 mode $84      $7244  pages 0 devType 2  VPBlock $72FE: base $11400 rowBytes 2560 bounds (0,0,384,512) 512x384  32 bpp (type 16, 3 x 8)  res 72/72 dpi
+
+-- sRsrc $A6 ($32A4)  [13"]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $40 sGammaDir     $6392  $80:'Mac II High-Res Gamma table'
+   $80 mode $80      $68A4  pages 0 devType 0  VPBlock $69B0: base $10000 rowBytes 128 bounds (0,0,480,640) 640x480  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B14  pages 0 devType 0  VPBlock $6C20: base $10000 rowBytes 256 bounds (0,0,480,640) 640x480  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6D84  pages 0 devType 0  VPBlock $6EBE: base $10000 rowBytes 256 bounds (0,0,384,512) 512x384  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $6FF4  pages 0 devType 0  VPBlock $7100: base $10000 rowBytes 640 bounds (0,0,480,640) 640x480  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+   $84 mode $84      $7214  pages 0 devType 2  VPBlock $7274: base $10000 rowBytes 2560 bounds (0,0,480,640) 640x480  32 bpp (type 16, 3 x 8)  res 72/72 dpi
+
+-- sRsrc $A8 ($3444)  [PAL 640 +TVsize]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $80 mode $80      $6924  pages 0 devType 0  VPBlock $6A68: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B94  pages 0 devType 0  VPBlock $6CD8: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6E04  pages 0 devType 0  VPBlock $6F48: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7074  pages 0 devType 0  VPBlock $71E6: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+-- sRsrc $AC ($337C)  [NTSC 512 +TVsize]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $07 sRsrcFlags    $6
+   $08 sRsrcHWDevId  $1
+   $0B MinorLength   $636A -> $00200000
+   $0C MajorBaseOS   $636E -> $0C000000
+   $0D MajorLength   $6376 -> $00200000
+   $80 mode $80      $68E4  pages 0 devType 0  VPBlock $6A0C: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B54  pages 0 devType 0  VPBlock $6C7C: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6DC4  pages 0 devType 0  VPBlock $6EEC: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7034  pages 0 devType 0  VPBlock $718A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+   $84 mode $84      $7234  pages 0 devType 2  VPBlock $72D0: base $11400 rowBytes 2560 bounds (0,0,480,640) 640x480  32 bpp (type 16, 3 x 8)  res 72/72 dpi
+
+-- sRsrc $B0 ($34DC)  [PAL 640 bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $80 mode $80      $6934  pages 0 devType 0  VPBlock $6A96: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6BA4  pages 0 devType 0  VPBlock $6D06: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6E14  pages 0 devType 0  VPBlock $6F76: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7080  pages 0 devType 0  VPBlock $71E6: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+-- sRsrc $B1 ($3274)  [Portrait bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $40 sGammaDir     $637A  $80:'Mac II Portrait Gamma table'
+   $80 mode $80      $6874  pages 0 devType 0  VPBlock $6982: base $10000 rowBytes 128 bounds (0,0,870,640) 640x870  1 bpp (type 0, 1 x 1)  res 80/80 dpi
+   $81 mode $81      $6AE4  pages 0 devType 0  VPBlock $6BF2: base $10000 rowBytes 256 bounds (0,0,870,640) 640x870  2 bpp (type 0, 1 x 2)  res 80/80 dpi
+   $82 mode $82      $6D54  pages 0 devType 0  VPBlock $6E62: base $10000 rowBytes 512 bounds (0,0,870,640) 640x870  4 bpp (type 0, 1 x 4)  res 80/80 dpi
+   $83 mode $83      $6FC4  pages 0 devType 0  VPBlock $70D2: base $10000 rowBytes 1024 bounds (0,0,870,640) 640x870  8 bpp (type 0, 1 x 8)  res 80/80 dpi
+
+-- sRsrc $B2 ($334C)  [12" bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $40 sGammaDir     $6382  $80:'Mac II Medium-Res Gamma table'
+   $80 mode $80      $68B4  pages 0 devType 0  VPBlock $69DE: base $10000 rowBytes 64 bounds (0,0,384,512) 512x384  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B24  pages 0 devType 0  VPBlock $6C4E: base $10000 rowBytes 128 bounds (0,0,384,512) 512x384  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6D90  pages 0 devType 0  VPBlock $6EBE: base $10000 rowBytes 256 bounds (0,0,384,512) 512x384  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7004  pages 0 devType 0  VPBlock $712E: base $10000 rowBytes 512 bounds (0,0,384,512) 512x384  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+-- sRsrc $B3 ($3210)  [Two-Page bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $40 sGammaDir     $638A  $80:'Mac II two page Gamma table'
+   $80 mode $80      $6854  pages 0 devType 0  VPBlock $6954: base $10000 rowBytes 256 bounds (0,0,870,1152) 1152x870  1 bpp (type 0, 1 x 1)  res 77/77 dpi
+   $81 mode $81      $6AC4  pages 0 devType 0  VPBlock $6BC4: base $10000 rowBytes 512 bounds (0,0,870,1152) 1152x870  2 bpp (type 0, 1 x 2)  res 77/77 dpi
+   $82 mode $82      $6D34  pages 0 devType 0  VPBlock $6E34: base $10000 rowBytes 576 bounds (0,0,870,1152) 1152x870  4 bpp (type 0, 1 x 4)  res 77/77 dpi
+
+-- sRsrc $B4 ($3418)  [NTSC 512 bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $80 mode $80      $68F4  pages 0 devType 0  VPBlock $6A3A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B64  pages 0 devType 0  VPBlock $6CAA: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6DD4  pages 0 devType 0  VPBlock $6F1A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7040  pages 0 devType 0  VPBlock $718A: base $11400 rowBytes 1024 bounds (0,0,384,512) 512x384  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+-- sRsrc $B6 ($32E0)  [13" bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $40 sGammaDir     $6392  $80:'Mac II High-Res Gamma table'
+   $80 mode $80      $6894  pages 0 devType 0  VPBlock $69B0: base $10000 rowBytes 128 bounds (0,0,480,640) 640x480  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B04  pages 0 devType 0  VPBlock $6C20: base $10000 rowBytes 256 bounds (0,0,480,640) 640x480  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6D74  pages 0 devType 0  VPBlock $6E90: base $10000 rowBytes 320 bounds (0,0,480,640) 640x480  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $6FE4  pages 0 devType 0  VPBlock $7100: base $10000 rowBytes 640 bounds (0,0,480,640) 640x480  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+-- sRsrc $B8 ($3478)  [PAL 640 +TVsize bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $80 mode $80      $6914  pages 0 devType 0  VPBlock $6A68: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B84  pages 0 devType 0  VPBlock $6CD8: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6DF4  pages 0 devType 0  VPBlock $6F48: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7064  pages 0 devType 0  VPBlock $71B8: base $11400 rowBytes 1024 bounds (0,0,576,768) 768x576  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+-- sRsrc $BC ($33B4)  [NTSC 512 +TVsize bank B]
+   $01 sRsrcType     cat 3 type 1 DrSW 1 DrHW $1D
+   $02 sRsrcName     'Display_Video_Apple_MDCGC'
+   $04 sRsrcDrvrDir  $352C
+   $08 sRsrcHWDevId  $1
+   $0A MinorBaseOS   $6362 -> $00000000
+   $0B MinorLength   $6366 -> $00100000
+   $80 mode $80      $68D4  pages 0 devType 0  VPBlock $6A0C: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  1 bpp (type 0, 1 x 1)  res 72/72 dpi
+   $81 mode $81      $6B44  pages 0 devType 0  VPBlock $6C7C: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  2 bpp (type 0, 1 x 2)  res 72/72 dpi
+   $82 mode $82      $6DB4  pages 0 devType 0  VPBlock $6EEC: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  4 bpp (type 0, 1 x 4)  res 72/72 dpi
+   $83 mode $83      $7024  pages 0 devType 0  VPBlock $715C: base $11400 rowBytes 1024 bounds (0,0,480,640) 640x480  8 bpp (type 0, 1 x 8)  res 72/72 dpi
+
+== Driver directory $352C: $02 -> $3534  DRVR sBlock length $2E2E (VideoDriver.s)
+
