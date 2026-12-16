@@ -2388,7 +2388,9 @@ range). That part remains a reading.
     accepts), bit 24 is the low bit of the slot nibble. So in slots `$9`,
     `$B` and `$D` such a run always takes `storem`. This matters only if
     QuickDraw hands the card `$Fs` base addresses, which the video driver
-    does on its `sRsrc32Bit` path (`$5E8C`-`$5EAA`). What the standard slot
+    does on its GFlags bit-8 path (`$5E8C`-`$5EAA`; the repo's tag says
+    `sRsrc32Bit`, but on the GC the bit marks the 24-bit B-bank sRsrc,
+    `extracted-source/jmfb-comparison.md`). What the standard slot
     space decodes to is not read.
 * **Who rewrites glyphs `$84`-`$9E`.** `WidthAFID` (`+$41C`) is the width
   table's actual font family ID (`ToolUtils.a`: `widthAFID EQU 1052`). The host's
@@ -4628,7 +4630,12 @@ copies `$4762` and `$4D2E` repeat the NTSC records of `$3BCA` and `$4196`
 under a PAL vRes. Nothing reaches them: VideoOpen's eight `lea` are a
 complete compare tree (`$53AE`-`$545E`), and no table index, sResource
 entry or PrimaryInit path points there. No sResource selects "convolution
-off".
+off". *Reading:* they are what is left of the original 8•24's choice between
+unconvolved tables (one 512K VRAM bank) and convolved ones, which the GC,
+with its fixed 2 MB, no longer makes (`extracted-source/jmfb-comparison.md`).
+The `$1400` between the display start `$10000` and the QuickDraw base `$11400`
+on TV is that card's `convBOfix`, its base offset correction for
+interlaced convolution.
 
 Which sResource survives (PrimaryInit `$2420`-`$247E`; selector `$31` is
 sDeleteSRTRec, `$09` sSetsRsrcState): one whole bank is deleted (the B bank
@@ -4868,8 +4875,9 @@ RevLevel parser (`$1AAA`/`$1BEC`, section 1) was written for (1.0a16 passes
 because an alpha needs a revision of at least `$10`); the shipping
 'MDC 8•24 GC 1.0' passes it only by accident. PartNum is '341-0812'. No
 codename appears in it: "Dolphin" is the ROM collector's folder name.
-Differences from the shipping ROM: driver storage `$2A` bytes (no
-saveVidParms); GetBaseAddr (`$5BFA`) lacks the `+$0C000000` VRAM offset, so
+Differences from the shipping ROM: driver storage `$2A` bytes (no gamma
+block head at `$14`, the 7.1 source's saveGammaPtrHead, so its Close frees
+saveGammaPtr, an interior pointer, as the original 8•24's MDC 1.0.1 does); GetBaseAddr (`$5BFA`) lacks the `+$0C000000` VRAM offset, so
 it returns the slot base (fixed in 1.0); a simpler ChkMode (no RAM512K or
 underscan gate for 24 bpp); NTSC 512×384 porches shifted by 8 pixels; the
 PAL 640×480 boot table is 616 pixels wide ("PAL Display 616*460") while its

@@ -54,8 +54,10 @@ Code (marked in the listings; "1.0:" lines show the 1.0 instruction):
   that no 1.0 instruction references); its tables start at `$29DA`.
 * SecondaryInit `$3072`: GFlags is at `$18` of the driver storage (1.0
   `$30C2`: `$1C`), the layout below.
-* Driver storage `$2A` bytes (1.0 `$2E`): no saveVidParms, so VideoOpen does
-  not keep the sRsrc parameter block (1.0 `$54CC`, `$54F8`) and every field
+* Driver storage `$2A` bytes (1.0 `$2E`): no gamma block head
+  (saveGammaPtrHead, `../jmfb-comparison.md`), so VideoOpen does not keep
+  the sGetBlock pointer (1.0 `$54CC`, `$54F8`), Close frees saveGammaPtr
+  instead, and every field
   from `$14` on sits 4 bytes lower (saveGammaPtr `$14`, GFlags `$18`,
   moreGFlags `$1A`, saveModeTbl `$1C`, saveHardBase `$20`, saveID `$24`,
   saveDepth `$26`, savePageCfg `$28`). Nearly all the paired instructions

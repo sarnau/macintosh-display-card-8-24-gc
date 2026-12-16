@@ -30,6 +30,9 @@ ROM: the NuBus declaration structure, `PrimaryInit`/`SecondaryInit`, and the
 `.Display_Video_Apple_MDCGC` video driver. Routine and storage-field names are
 cross-referenced against Apple's System 7.1 source release (`JMFBDriver.a`,
 the Slot Manager `SEBlock`/`SpBlock` layouts) where available.
+[`extracted-source/jmfb-comparison.md`](extracted-source/jmfb-comparison.md)
+compares each routine with the original 8•24's ROMs: which routines were
+carried over, which bugs were inherited, and what the source explains.
 
 → see [`extracted-source/README.md`](extracted-source/README.md)
 
@@ -143,7 +146,10 @@ tells.
 | `DRVR` BuildUnitRecords `$1EA8` | cuts sRsrc 1's name at the first space with strchr and clears the byte it returns, without checking for NULL (§1) | a name without a space would write a 0 to address 0; the shipping name has spaces |
 | `DRVR` DoOpen `$22C`/`$248` | a card record dropped there is disposed but its handle stays in `globals+$214[i]` while `i` still advances (§1) | never happens: the drop for "no display" depends on a revision test the shipping card always passes |
 | declaration ROM 1.1 PrimaryInit `$1D26` | raw sense 5 (RGB Full-Page), which 1.0 drove as a colour Portrait (`$A1`), now goes to the fallback that deletes every video sResource (§10.10) | such a display gets Portrait sync but a black screen and no video device |
-| declaration ROM SecondaryInit `$2FD0` | `clr.b $30.w` (absolute) where its neighbours write `$xx(a0)`: it clears low-memory byte `$30` (part of exception vector 12) instead of the SpBlock's spTBMask; 1.1 has `clr.b $30(a0)` (`extracted-source/rom-1.1`) | spTBMask keeps whatever the SpBlock held for the sNextTypeSRsrc search; vector 12 is reserved, so the stray byte is harmless |
+| declaration ROM SecondaryInit `$2FD0` | `clr.b $30.w` (absolute) where its neighbours write `$xx(a0)`: it clears low-memory byte `$30` (part of exception vector 12) instead of the SpBlock's spTBMask; 1.1 has `clr.b $30(a0)` (`extracted-source/rom-1.1`). Inherited from the original 8•24's MDC 1.0.1 (`$4A90`), fixed in its MDC 1.2 (`extracted-source/jmfb-comparison.md`) | spTBMask keeps whatever the SpBlock held for the sNextTypeSRsrc search; vector 12 is reserved, so the stray byte is harmless |
+| declaration ROM SetGamma `$5800`/`$582A` | disposes the old gamma table through `saveGammaPtr` (`$18`), which points into the sGetBlock block, and never updates the block head (`$14`) that Close frees. Inherited from the original 8•24 (MDC 1.0.1 and 1.2); Apple's 7.1 source fixed it ("saveGammaPtrHead"); GC 1.1 still has it (`extracted-source/jmfb-comparison.md`) | only when a gamma table of another size arrives: _DisposePtr gets an interior pointer, or after the linear fallback Close frees the block a second time |
+| declaration ROM GetPages `$5BE2` | tests ChkMode's result with `bgt`, but ChkMode ends with `tst.w`, so a mode below `$80` (`$FFFF`, negative) passes (`extracted-source/jmfb-comparison.md`) | returns a page count read from before the mode table, with noErr, for an invalid csMode |
+| declaration ROM GrayScreen `$6262` | `mulu` between the PAL test and its `beq` replaces the flags (`extracted-source/jmfb-comparison.md`) | 24 bpp always clears 60 rows below the screen, not 50 on NTSC; they lie in the spare lines, so harmless |
 | declaration ROM `$70B4`, `$70F4` | two mode lists lack the `$FF` terminator and run into the B-bank lists (§10.8) | harmless: the Slot Manager takes the first match |
 | declaration ROM | four unreachable TV timing tables (`$3BCA`, `$4196`, `$4762`, `$4D2E`) and two unreferenced mode lists (§10.8) | left-overs |
 

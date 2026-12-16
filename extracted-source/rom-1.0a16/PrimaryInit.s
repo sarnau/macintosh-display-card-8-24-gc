@@ -604,6 +604,9 @@ L274e:                   ; 1.0: L2598 $2598
   002772:  28 49                movea.l  a1, a4
   002774:  22 3c 06 c0 00 04    move.l   #$6c00004, d1  ; AC842 CLUT data port (R,G,B)
   00277a:  42 b1 18 fc          clr.l    -$4(a1, d1.l)
+* Source InitCLUT: mono (codes 1/3) and colour branches, but both write
+* the same bytes here; JMFBPrimaryInit.a skips its blue-only mono branch
+* with "BRA.S @RGB" (jmfb-comparison.md).
   00277e:  0c 05 00 01          cmpi.b   #$1, d5
   002782:  67 20                beq.b    $27a4  ; -> L27a4
   002784:  0c 05 00 03          cmpi.b   #$3, d5
@@ -622,6 +625,9 @@ L27a4:                   ; 1.0: L25ee $25EE
   0027b0:  51 f4 18 00          sf.b     (a4, d1.l)
   0027b4:  51 f4 18 00          sf.b     (a4, d1.l)
   0027b8:  51 f4 18 00          sf.b     (a4, d1.l)
+* Source GrayScrn.  TV: QuickDraw's base is $1400 past the display start
+* $10000, the JMFB's convBOfix ("base offset correction for interlaced
+* convolution"); the 5 rows in between are filled first.
 L27bc:                   ; 1.0: L2606 $2606
   0027bc:  28 49                movea.l  a1, a4
   0027be:  d9 fc 0c 00 00 00    adda.l   #$c000000, a4  ; VRAM/framebuffer +$0

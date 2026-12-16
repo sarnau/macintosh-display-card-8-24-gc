@@ -152,11 +152,23 @@ layout, the drive-one-read-the-others extended-sense scheme) and supplies the
 | `JMFBSetDepth` | hand the mode to the Am29000 (`VidComm` at `+$0C00'7300`) and load the timing table (`sub_5fd4`: RAMDAC mode, display start, row bytes, timing registers) |
 | `GrayScreen` / `GrayPatterns` | 50%-gray fill + per-depth patterns |
 | `XtdSense` | extended monitor sense |
-| `GoIODone` | driver IODone tail |
+| `GoIODone` | driver IODone tail (source ExitDrvr; `L5cba` is the source's GoIODone) |
+| `sub_5758` / `sub_59ae` / `sub_59ce` / `sub_5a1e` | GetGammaCSpec / SetIntCom / DisableVGuts / EnableVGuts |
+| `sub_5fd4` | the source's own `JMFBSetDepth` (the GC gave the name to the new outer routine) |
 
 The GC is a hardware *variant* (Am29000 + MFB + AC842 at different register
 offsets than the JMFB's Endeavor/Stopwatch/CLUT), so field offsets differ, but
 the driver logic and names carry over.
+
+[`jmfb-comparison.md`](jmfb-comparison.md) compares every routine with the
+original card's ROM MDC 1.0.1 (its closest ancestor) and MDC 1.2. Of the
+driver's 1288 instructions with a counterpart, 704 are identical. The
+comparison also finds:
+* two inherited bugs, the SecondaryInit `clr.b $30.w` and a SetGamma that
+  frees the wrong gamma pointer;
+* storage `$14` is `saveGammaPtrHead`;
+* GFlags bit 8 has the opposite sense to the JMFB's sRsrc32Bit;
+* where the `$1400` TV offset and the unreachable TV tables come from.
 
 ## Method & caveats
 

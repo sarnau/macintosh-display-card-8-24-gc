@@ -529,6 +529,9 @@ L20ba:                   ; 1.0: L2598 $2598
   0020f0:  45 fa 05 52          lea.l    $2644(pc), a2  ; -> BootCLUT  BootCLUT row for the monitor code D5
   0020f4:  45 f2 56 00          lea.l    (a2, d5.w * 8), a2
   0020f8:  61 00 04 e2          bsr.w    $25dc  ; -> IsMonoCode
+* Source InitCLUT: mono (codes 1/3) and colour branches, but both write
+* the same bytes here; JMFBPrimaryInit.a skips its blue-only mono branch
+* with "BRA.S @RGB" (jmfb-comparison.md).
   0020fc:  0c 84 00 00 00 01    cmpi.l   #$1, d4  ; 1.0: cmpi.b #$1, d5  D4 = 1: mono monitor
   002102:  67 0e                beq.b    $2112  ; -> L2112
 * (not in 1.0: 7 instructions $2104-$2120)
@@ -551,6 +554,9 @@ L211a:
 L2138:
   002138:  42 31 18 00          clr.b    (a1, d1.l)
   00213c:  42 31 18 00          clr.b    (a1, d1.l)
+* Source GrayScrn.  TV: QuickDraw's base is $1400 past the display start
+* $10000, the JMFB's convBOfix ("base offset correction for interlaced
+* convolution"); the 5 rows in between are filled first.
 L2140:                   ; 1.0: L2606 $2606
   002140:  13 aa 00 04 18 00    move.b   $4(a2), (a1, d1.l)
   002146:  24 5f                movea.l  (a7)+, a2

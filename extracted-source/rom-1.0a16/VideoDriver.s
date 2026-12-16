@@ -1007,7 +1007,7 @@ D_5290:
 *    $00 saveMode       current mode index        $02 savePage    current page
 *    $04 saveBaseAddr   current page base         $08 saveVidBase base ret'd to QD
 *    $0C saveRowBytes   rowBytes (GC)             $0E saveVRes    active scanlines
-*    $10 saveSQElPtr    slot-int queue element    $14 saveVidParms sResource params
+*    $10 saveSQElPtr    slot-int queue element    $14 saveGammaPtrHead gamma block
 *    $18 saveGammaPtr   ColorTable/GammaTbl       $1C GFlags      flag word
 *    $1E moreGFlags     flag word 2               $20 saveModeTbl per-mon timing
 *    $24 saveHardBase   card slot base            $28 saveID      sense/monitor id
@@ -1015,6 +1015,12 @@ D_5290:
 * GFlags bits: 15 GrayFlag 14 IntDisFlag 13 RAM512KFlag 12 MonoFlag
 *              11 Interlaced 10 DirectModeFlag 9 BigScreen 8 sRsrc32Bit
 * moreGFlags:  15 UnderScan 14 ConvOn 13 PAL 12 National
+* $14 is the 7.1 source's saveGammaPtrHead (the block sGetBlock returned;
+* saveGammaPtr points into it), not its saveVidParms (the mode table, $20
+* here).  Bit 8 is set for a 24-bit (B-bank) sRsrc (spID bit 4, $52C6) and
+* SecondaryInit clears it: the opposite of the JMFB's sRsrc32Bit, whose
+* name the tags keep.  RAM512KFlag (13) marks the underscan sibling and
+* UnderScan (15) the PAL tables here (jmfb-comparison.md).
 *
 * Flag word GFlags ($1C here) bits (JMFBDepVideoEqu.a):
 *    15 GrayFlag (luminance-mapped)   14 IntDisFlag (IRQs off)
@@ -1022,7 +1028,7 @@ D_5290:
 *    11 Interlaced                    10 DirectModeFlag (24bpp direct)
 *     9 BigScreen (Kong/Portrait)      8 sRsrc32Bit
 * Flag word moreGFlags ($1E here): 15 UnderScan 14 ConvOn 13 PAL 12 National
-* 1.0a16: the storage is $2A bytes (moveq #$2A): no saveVidParms, and the fields
+* 1.0a16: the storage is $2A bytes (moveq #$2A): no saveGammaPtrHead, and the fields
 * from $14 on sit 4 bytes lower: $14 saveGammaPtr, $18 GFlags, $1A moreGFlags,
 * $1C saveModeTbl, $20 saveHardBase, $24 saveID, $26 saveDepth, $28 savePageCfg.
 * The [field] tags below are this layout's; "1.0:" lines show 1.0's offsets.
@@ -1264,6 +1270,7 @@ ControlJumpTable:
   00551e:  05 1e                dc.w     $051E  ; csCode 8 -> Ctl_DirectSetEntries
   005520:  05 32                dc.w     $0532  ; csCode 9 -> Ctl_SetDefaultMode
 * Common exits: L557e=controlErr (-17, $EF), Ctl_KillIO=noErr
+* (source: CtlBad, CtlGood, CtlDone = L5584)
 L5522:                   ; 1.0: L557e $557E
   005522:  70 ef                moveq    #$ef, d0
   005524:  60 02                bra.b    $5528  ; -> L5528
@@ -1468,7 +1475,7 @@ L56e4:                   ; 1.0: L5740 $5740
 L56f4:                   ; 1.0: L5750 $5750
   0056f4:  4c df 70 f0          movem.l  (a7)+, d4-d7/a4-a6
   0056f8:  60 00 fe 28          bra.w    $5522  ; -> L5522
-* sub_5758  -  produce one gamma-corrected CLUT triple.
+* sub_5758  -  produce one gamma-corrected CLUT triple (source: GetGammaCSpec).
 * Reads value+R,G,B from (A3); if mono (D5 flags) folds RGB to luminance
 * using the NTSC weights $4CCC (1.0)/$970A/$1C29 (0.30/0.59/0.11); indexes the
 * per-channel gamma tables A4/A5/A6; returns packed value|R|G|B in D2.
@@ -1510,6 +1517,10 @@ L5736:                   ; 1.0: L5792 $5792
 * (A2)=GammaTbl ptr (0 = restore default linear gamma).  Validates the
 * table, copies it into a freshly-allocated buffer (storage.$18) and, if
 * in direct (24-bit) mode, loads it into all 256 RAMDAC entries.
+* When the size changes it disposes saveGammaPtr ($57A4/$57CE), which
+* points into the ROM gamma block, and never updates $14 (the block head
+* Close frees): inherited from the original 8*24's ROMs, fixed in the 7.1
+* source with saveGammaPtrHead (jmfb-comparison.md).
 * 1.0: Ctl_SetGamma $57AA
 Ctl_SetGamma:
   00574e:  20 12                move.l   (a2), d0
@@ -1703,7 +1714,7 @@ L594a:                   ; 1.0: L59a6 $59A6
   00594a:  72 00                moveq    #$0, d1
   00594c:  61 04                bsr.b    $5952  ; -> sub_5952
   00594e:  60 00 fb d6          bra.w    $5526  ; -> Ctl_KillIO
-* sub_59ae  -  store one bit of (A2) into storage flag bit D1
+* sub_59ae  -  store one bit of (A2) into storage flag bit D1 (source: SetIntCom)
 * (D1=0 -> luminance flag, D1=1 -> interrupt-enable flag).
 * 1.0: sub_59ae $59AE
 sub_5952:
@@ -1724,7 +1735,7 @@ Ctl_SetInterrupt:
 L596c:                   ; 1.0: L59c8 $59C8
   00596c:  61 04                bsr.b    $5972  ; -> sub_5972
   00596e:  60 00 fb b6          bra.w    $5526  ; -> Ctl_KillIO
-* sub_59ce  -  disable and remove the card VBL interrupt.
+* sub_59ce  -  disable and remove the card VBL interrupt (source: DisableVGuts).
 * Sets timing control to 3 (interrupt off) through $04C00000/$0440003C, and
 * _SIntRemove's the slot queue element (storage.$10).
 * 1.0: sub_59ce $59CE
@@ -1759,7 +1770,7 @@ L598a:                   ; 1.0: L59e6 $59E6
   0059c0:  4e 75                rts
 * sub_5a1e  -  install the slot VBL interrupt handler.
 * Fills the SlotIntQElement (storage.$10): siInterval=6,
-* siIntHandler=VBLInterruptTask, sqParm = base+$0440'0048 (VBL ack);
+* (source: EnableVGuts) siIntHandler=VBLInterruptTask, sqParm = base+$0440'0048 (VBL ack);
 * _SIntInstall's it, then sets timing control to 1 (running, slot
 * interrupt on).  Returns D0 status.
 * 1.0: sub_5a1e $5A1E
@@ -1884,6 +1895,7 @@ StatusJumpTable:
   005ace:  01 68                dc.w     $0168  ; csCode 9 -> Sts_GetDefaultMode
   005ad0:  01 8e                dc.w     $018E  ; csCode 10 -> Sts_GetCurMode
 * csCode 0/1: unsupported -> statusErr (-18, $EE)
+* (source: StatBad; L5b32 = StatGood, L5b34 = StatDone)
 * 1.0: Sts_DefaultErr $5B2E
 Sts_DefaultErr:
   005ad2:  70 ee                moveq    #$ee, d0
@@ -1959,6 +1971,8 @@ L5b72:                   ; 1.0: L5bce $5BCE
   005b7a:  a0 5d                dc.w     $a05d  ; _SwapMMUMode
   005b7c:  60 00 ff 58          bra.w    $5ad6  ; -> L5ad6
 * csCode 4  cscGetPages  -  return the number of pages for a mode/depth
+* bgt after ChkMode: a csMode below $80 returns d1 = $FFFF (negative) and
+* gets through (the source and MDC 1.0.1 test bne).
 * 1.0: Sts_GetPages $5BDC
 Sts_GetPages:
   005b80:  32 12                move.w   (a2), d1
@@ -2052,6 +2066,7 @@ Sts_GetDefaultMode:
 Sts_GetCurMode:
   005c4a:  60 00 fe 8a          bra.w    $5ad6  ; -> L5ad6
 * IODone: if noQueueBit set just rts, else jump through JIODone ($8FC)
+* (source: ExitDrvr; L5cba is the source's GoIODone)
 * 1.0: GoIODone $5CB0
 GoIODone:
   005c4e:  08 28 00 09 00 06    btst.b   #$9, $6(a0)
@@ -2063,7 +2078,10 @@ L5c58:                   ; 1.0: L5cba $5CBA
 * ChkMode  -  validate a mode/depth request in D1 (mode = $80+depthIdx).
 * Applies the card's depth rules (which depths a given monitor allows,
 * interlace/1-bit restrictions) and sets/clears the CLUT-valid flag.
-* Returns D1<0 (mi) if the mode is legal, else D1=+1 (illegal).
+* Returns Z set (cmp.w d1,d1) if the mode is legal; else d1.b = $FF and
+* Z clear (tst.w: positive, except negative for a mode below $80).
+* The source's 1 MB branch, with bit 13/15 and BigScreen = saveID bit 0
+* substituted (jmfb-comparison.md).
 * 1.0a16's ChkMode: 24 bpp sets DirectModeFlag before its tests and is refused
 * for an odd monitor code (saveID bit 0) or sRsrc32Bit; 8 bpp is always legal.
 * 1.0 refuses 8 bpp on the Two-Page (code 3) with sRsrc32Bit, skips the
@@ -2175,6 +2193,8 @@ L5d1a:                   ; 1.0: L5d9a $5D9A
 * timing control to 3 (interrupt off), posts the command (+$00 = $80000000,
 * doorbell $0400'0050) and waits for +$04 to clear.  Either way sub_5fd4
 * then loads the mode's timing table into the card registers.
+* The page-base part is the source's JMFBSetPage/GetBaseOffset; the
+* source's own JMFBSetDepth is sub_5fd4.
 * 1.0: JMFBSetDepth $5DA8
 JMFBSetDepth:
   005d28:  48 e7 e8 88          movem.l  d0-d2/d4/a0/a4, -(a7)
@@ -2354,6 +2374,8 @@ L5f4a:                   ; 1.0: L5fca $5FCA
 * $04C0'0000 into timing registers $0440'0000+4n, timing control 0 -> 1.
 * It never writes the serial port $0480'0000; progressive modes keep the
 * pixel clock PrimaryInit loaded.
+* Source: JMFBSetDepth (same depth dispatch, interrupt mask, WaitVSync and
+* the (mode-$80)*$40 record step, here on Interlaced, there on ConvOn).
 * 1.0: sub_5fd4 $5FD4
 sub_5f54:
   005f54:  48 e7 fc d8          movem.l  d0-d5/a0-a1/a3-a4, -(a7)

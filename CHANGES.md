@@ -25,6 +25,16 @@ lists the earlier statements this work corrected.
   scratch copy and compares it with the committed one (45 files, 53 with
   both newer ROMs: all identical).
 * The README starts with a reading path.
+* `extracted-source/jmfb-comparison.md` compares the declaration ROM with the
+  original 8•24's ROMs (MDC 1.0.1, 1.2) and its System 7.1 source. Of the
+  driver's 1288 instructions that have a counterpart, 704 are identical.
+  Findings:
+  * The SecondaryInit `$30` bug is inherited.
+  * A second inherited bug: SetGamma frees the wrong gamma pointer.
+  * Two new GC slips: GetPages and GrayScreen.
+  * Storage `$14` is the gamma block head.
+  * GFlags bit 8 has the opposite sense to the JMFB's.
+  * Five driver subroutines now have their source names.
 
 ## The firmware, exact
 
@@ -92,7 +102,7 @@ lists the earlier statements this work corrected.
 
 ## Bugs, documentation
 
-* 28 entries of bugs and slips in the shipping software are listed in the
+* 31 entries of bugs and slips in the shipping software are listed in the
   README with addresses and effects, among them the give-up routine's unscaled
   restore loop, the inverted cursor replay, QDDone's answer for other
   ports, and the control panel's retry that rejects a working card.

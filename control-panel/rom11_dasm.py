@@ -292,7 +292,7 @@ NOTES_A16 = {
 }
 SEEDS_A16 = [0x2890, 0x5a6c, 0x5c20, 0x5ca4, 0x623a]   # dead code also listed in 1.0; the VBL handler (lea'd)
 BLOCKS_A16 = {
-    0x529a: ['1.0a16: the storage is $2A bytes (moveq #$2A): no saveVidParms, and the fields',
+    0x529a: ['1.0a16: the storage is $2A bytes (moveq #$2A): no saveGammaPtrHead, and the fields',
              'from $14 on sit 4 bytes lower: $14 saveGammaPtr, $18 GFlags, $1A moreGFlags,',
              '$1C saveModeTbl, $20 saveHardBase, $24 saveID, $26 saveDepth, $28 savePageCfg.',
              'The [field] tags below are this layout\'s; "1.0:" lines show 1.0\'s offsets.'],
@@ -302,7 +302,7 @@ BLOCKS_A16 = {
              'odd-code and UnderScan test for 24 bpp when RAM512KFlag is set, and sets',
              'DirectModeFlag only for a legal 24 bpp.'],
 }
-# its driver storage: $2A bytes, no saveVidParms, the fields from $14 on 4 lower
+# its driver storage: $2A bytes, no saveGammaPtrHead, the fields from $14 on 4 lower
 FIELDS_A16 = {0x14: 'saveGammaPtr', 0x18: 'GFlags', 0x1a: 'moreGFlags', 0x1c: 'saveModeTbl',
               0x20: 'saveHardBase', 0x24: 'saveID', 0x26: 'saveDepth', 0x28: 'savePageCfg'}
 LINES_A16 = {
