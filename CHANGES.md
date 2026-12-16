@@ -14,7 +14,7 @@ lists the earlier statements this work corrected.
   and checks every listed byte).
 * New in 1.1: per-monitor start-up colours (most likely the 21" "Page-White
   correction"), the grey level in the blue channel on mono monitors
-  everywhere, and a 16th word in each timing record. 1.0a16's GetBaseAddr
+  (as 1.0's SetEntries already did), and a 16th word in each timing record. 1.0a16's GetBaseAddr
   lacks the video-memory offset, and one of its 4 bpp modes points to the
   12" monitor's parameters.
 * A 28th bug: 1.0's SecondaryInit `$2FD0` clears low-memory byte `$30`
