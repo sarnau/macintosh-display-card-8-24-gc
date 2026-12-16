@@ -30,7 +30,9 @@ lists the earlier statements this work corrected.
   driver's 1288 instructions that have a counterpart, 704 are identical.
   Findings:
   * The SecondaryInit `$30` bug is inherited.
-  * A second inherited bug: SetGamma frees the wrong gamma pointer.
+  * A second inherited bug: SetGamma frees the wrong gamma pointer. Per
+    System 7.1's Memory Manager, DisposePtr then reads the end of the gamma
+    table's name as a block header and corrupts the system heap.
   * Two new GC slips: GetPages and GrayScreen.
   * Storage `$14` is the gamma block head.
   * GFlags bit 8 has the opposite sense to the JMFB's.

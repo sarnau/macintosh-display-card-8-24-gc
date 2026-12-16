@@ -175,8 +175,27 @@ changes are:
   SetGamma when changing the size") by adding `saveGammaPtrHead` and disposing
   that. GC 1.1 is unchanged (`$2DBC`/`$2DE6` dispose `$18`).
   The bug needs a gamma table of a different size: another channel count, or
-  another formula or data width. What the Memory Manager then does with an
-  interior pointer is not read.
+  another formula or data width.
+
+  What happens then follows from System 7.1's Memory Manager
+  (`OS/MemoryMgr/MemoryMgr.a` `DisposePtr`, `MemoryMgrInternal.a`
+  `MMPPrologue`, `a24FreeBk`/`a32FreeBk`). DisposePtr finds the zone from the
+  address and calls FreeBk, which does not check that the pointer starts a
+  block: it reads the 8 bytes before it (12 in a 32-bit heap) as the block
+  header. The ROM's only gamma table, "Mac II High-Res Gamma table" (sGammaDir
+  `$6412`, block `$67A6`), has its data 30 bytes into the block, so that
+  "header" is the end of the name:
+  * 24-bit heap: `a table\0`. The tag bits of `$61` say "non-relocatable", so
+    FreeBk turns `$207461` bytes (about 2 MB) from 8 bytes before the table
+    into a free block and adds them to the zone's free count;
+  * 32-bit heap: `Gamma table\0`. Tag byte `G` (`$47`) is again
+    "non-relocatable", and the size field `a ta` is `$61207461` (about 1.6 GB).
+
+  Either way the system heap is corrupted, and the Mac is likely to crash at
+  a later allocation or compaction. The linear-fallback case is milder: the
+  second DisposePtr in Close finds a free block (tag 0) and does nothing,
+  unless the space has been allocated again in the meantime, in which case
+  it frees someone else's block.
 
 ## GC slips not in the original
 
