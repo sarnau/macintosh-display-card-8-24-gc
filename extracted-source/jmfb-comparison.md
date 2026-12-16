@@ -45,7 +45,7 @@ moved to board sRsrc `$7E`, which the GC 1.1 ROM later did too.
 | driver, 36 routines with a counterpart | 1288 | 789 | 704 |
 | driver, GC-only (`sub_5d96`, `SerialShiftOut`, `Sts_GetCurMode`) | 17 | – | – |
 | SecondaryInit | 131 | 97 | 94 |
-| PrimaryInit (main body) and `sub_28b0` | 633 | 130 | 123 |
+| PrimaryInit (main body) and `pGetXtndSense` | 633 | 130 | 123 |
 | PrimaryInit GC-only subroutines (`SerialShiftOutReg`, `RegTouchLoop`, `WaitForVBlankCopy`) | 41 | – | – |
 
 ## Driver, routine by routine
@@ -312,3 +312,26 @@ GC gave the name `JMFBSetDepth` to its new outer routine; `GoIODone` and
 | `GoIODone` / `L5cba` | ExitDrvr / GoIODone |
 | `GetFlagCom` (`L5c6a`) | GetFlagCom |
 | storage `$14` | saveGammaPtrHead |
+
+In `PrimaryInit.s`, from `JMFBPrimaryInit.a`:
+
+| GC label (was) | source name | what |
+|---|---|---|
+| `pGetXtndSense` (`sub_28b0`) | pGetXtndSense | extended monitor sense |
+| `pOBM100Parms` (`TimingTable_2a34`) | pOBM100Parms | Two-Page (source: Kong) |
+| `pOBM57Parms` (`TimingTable_2acc`) | pOBM57Parms | Portrait |
+| `pOBM30Parms` (`TimingTable_2b64`) | pOBM30Parms | 13" |
+| `pOBM16Parms` (`TimingTable_2bfc`) | pOBM16Parms | 12" (source: Rubik) |
+| `pOBM12CParms` / `pOBM12CuParms` (`TimingTable_2c94` / `_2d2c`) | the same | NTSC 640×480 / 512×384 |
+| `pOBM14CParms` / `pOBM14CuParms` (`TimingTable_2dc4` / `_2e5c`) | the same | PAL 768×576 / 640×480 |
+
+The tables are matched by monitor, from their active width and pixel clock
+(section 10.8 of the protocol doc). The TV tables are all convolved (RAMDAC
+`$C1`, interleaved layout), and the source's underscan tables (`u`) are the
+smaller modes, so 512×384 and 640×480 PAL get the `Cu` names (a reading: the
+GC has no unconvolved boot tables to compare with). The source's section
+labels (GetMonitor, CheckInval, Prune, HWSetUp, `@setup`, InitCLUT, GrayScrn,
+SwapBack/CleanUp) are marked as block comments at the matching GC addresses;
+inside them the GC's branch labels stay `Lxxxx`, since the code around them
+was rewritten. The 7.1 release has no source for SecondaryInit, so its labels
+stay as they are.

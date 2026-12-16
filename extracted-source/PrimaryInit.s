@@ -103,6 +103,7 @@ PrimaryInit:
   0021ba:  a0 5d                dc.w     $a05d  ; _SwapMMUMode  back to previous addressing mode
 * Read this slot's saved video mode from PRAM and read the monitor
 * sense lines, so the saved mode can be checked against what is plugged in.
+* (source: GetMonitor)
   0021bc:  20 03                move.l   d3, d0
   0021be:  9e fc 00 38          suba.w   #$38, a7
   0021c2:  20 4f                movea.l  a7, a0
@@ -130,7 +131,7 @@ PrimaryInit:
   00220a:  d2 82                add.l    d2, d1
   00220c:  0c 01 00 07          cmpi.b   #$7, d1
   002210:  66 20                bne.b    $2232  ; -> L2232
-  002212:  4e ba 06 9c          jsr      $28b0(pc)  ; -> sub_28b0
+  002212:  4e ba 06 9c          jsr      $28b0(pc)  ; -> pGetXtndSense
   002216:  0c 00 00 14          cmpi.b   #$14, d0
   00221a:  66 06                bne.b    $2222  ; -> L2222
   00221c:  12 3c 00 04          move.b   #$4, d1
@@ -154,6 +155,7 @@ L223c:
   002244:  67 00 04 76          beq.w    $26bc  ; -> L26bc
 * Reconcile saved-mode vs. sensed-monitor; rewrite PRAM if they
 * disagree (Slot Manager sReadPRAMRec/sPutPRAMRec).
+* (source: CheckInval)
   002248:  28 01                move.l   d1, d4
   00224a:  2a 04                move.l   d4, d5
   00224c:  16 3c 00 f0          move.b   #$f0, d3
@@ -328,6 +330,7 @@ L240a:
   002410:  2f 05                move.l   d5, -(a7)
   002412:  08 c4 00 05          bset.b   #$5, d4
   002416:  08 c3 00 05          bset.b   #$5, d3
+* Source Prune: keep the sensed monitor's sRsrcs, delete the rest (DisableSRsrc).
   00241a:  45 fa 06 10          lea.l    $2a2c(pc), a2
   00241e:  72 07                moveq    #$7, d1
 L2420:
@@ -373,6 +376,8 @@ L247e:
   00247e:  51 c9 ff c8          dbra     d1, $2448  ; -> L2448
   002482:  0c 47 00 08          cmpi.w   #$8, d7
   002486:  67 00 02 2e          beq.w    $26b6  ; -> L26b6
+* Source HWSetUp: pick the monitor's parameter table (pOBM...Parms below);
+* the GC tests its own monitor codes and has only the convolved TV tables.
   00248a:  2f 04                move.l   d4, -(a7)
   00248c:  08 84 00 05          bclr.b   #$5, d4
   002490:  1a 04                move.b   d4, d5
@@ -419,6 +424,8 @@ L24f2:
   0024f6:  60 04                bra.b    $24fc  ; -> L24fc
 L24f8:
   0024f8:  41 fa 06 6a          lea.l    $2b64(pc), a0
+* Source @setup: program the hardware from the table (new code for the
+* GC's MFB, AC842 and DP8531).
 L24fc:
   0024fc:  26 49                movea.l  a1, a3
   0024fe:  d7 fc 06 c0 00 08    adda.l   #$6c00008, a3  ; RAMDAC pixel mode (timing long 0)
@@ -548,6 +555,7 @@ L264e:
 L2672:
   002672:  28 fc ff ff ff ff    move.l   #$ffffffff, (a4)+
   002678:  51 c9 ff f8          dbra     d1, $2672  ; -> L2672
+* Source SwapBack/CleanUp: start video, restore the MMU mode, drop the spBlock.
 L267c:
   00267c:  28 49                movea.l  a1, a4
   00267e:  d9 fc 0c 00 73 18    adda.l   #$c007318, a4  ; MFB/Am29000 param block +$18
@@ -729,7 +737,9 @@ L28a2:
   0028a6:  29 80 48 00          move.l   d0, (a4, d4.l)
   0028aa:  51 ca ff f6          dbra     d2, $28a2  ; -> L28a2
   0028ae:  4e 75                rts      
-sub_28b0:
+* pGetXtndSense  -  extended monitor sense (source name, JMFBPrimaryInit.a);
+* the driver's XtdSense ($62F6) is the same algorithm.
+pGetXtndSense:
   0028b0:  42 40                clr.w    d0
   0028b2:  72 00                moveq    #$0, d1
   0028b4:  74 00                moveq    #$0, d2
@@ -783,7 +793,7 @@ sub_28b0:
   002996:  42 b4 48 00          clr.l    (a4, d4.l)
   00299a:  4e 75                rts      
 * WaitForVBlankCopy  -  a copy of the VideoDriver's WaitForVBlank ($5D3E),
-* with no caller.  (The extended-sense copy is sub_28b0.)
+* with no caller.  (The extended-sense copy is pGetXtndSense.)
 WaitForVBlankCopy:
   00299c:  48 e7 c8 80          movem.l  d0-d1/d4/a0, -(a7)
   0029a0:  40 c0                move.w   sr, d0
@@ -843,8 +853,8 @@ MonitorSRsrcPairs:
   002a2a:  ac bc                dc.w     $ACBC  ; monitor 7: sRsrc $AC (A) / $BC (B)
 BankAsRsrcList:
   002a2c:  a0 a1 a2 a3 a4 a6 a8 ac dc.b     $A0,$A1,$A2,$A3,$A4,$A6,$A8,$AC
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (mode 3)
-TimingTable_2a34:
+* Two-Page (source: Kong) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM100Parms:
   002a34:  c0 00 00 00 00 00 00 00 00 00 00 f8 00 00 20 00 dc.l     $C0000000,$00000000,$000000F8,$00002000
   002a44:  00 00 00 20 00 00 00 0e 00 00 00 1b 00 00 00 20 dc.l     $00000020,$0000000E,$0000001B,$00000020
   002a54:  00 00 00 30 00 00 00 43 00 00 00 51 00 00 00 60 dc.l     $00000030,$00000043,$00000051,$00000060
@@ -855,8 +865,8 @@ TimingTable_2a34:
   002aa4:  00 00 00 03 00 00 00 00 00 00 06 cc 00 00 00 4e dc.l     $00000003,$00000000,$000006CC,$0000004E
   002ab4:  00 00 00 06 00 00 00 06 00 00 00 00 00 00 01 6c dc.l     $00000006,$00000006,$00000000,$0000016C
   002ac4:  00 00 00 02 03 65 00 3f dc.l     $00000002,$0365003F
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (mode 1)
-TimingTable_2acc:
+* Portrait boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM57Parms:
   002acc:  c0 00 00 00 00 00 00 00 00 00 00 f8 00 00 20 00 dc.l     $C0000000,$00000000,$000000F8,$00002000
   002adc:  00 00 00 10 00 00 00 0e 00 00 00 17 00 00 00 20 dc.l     $00000010,$0000000E,$00000017,$00000020
   002aec:  00 00 00 30 00 00 00 46 00 00 00 51 00 00 00 60 dc.l     $00000030,$00000046,$00000051,$00000060
@@ -867,8 +877,8 @@ TimingTable_2acc:
   002b3c:  00 00 00 03 00 00 00 00 00 00 06 cc 00 00 00 54 dc.l     $00000003,$00000000,$000006CC,$00000054
   002b4c:  00 00 00 06 00 00 00 06 00 00 00 00 00 00 00 d0 dc.l     $00000006,$00000006,$00000000,$000000D0
   002b5c:  00 00 00 02 03 65 00 1f dc.l     $00000002,$0365001F
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (mode 6)
-TimingTable_2b64:
+* 13" (the source's default) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM30Parms:
   002b64:  80 00 00 00 00 00 00 00 00 00 00 e0 00 00 20 00 dc.l     $80000000,$00000000,$000000E0,$00002000
   002b74:  00 00 00 10 00 00 00 0f 00 00 00 17 00 00 00 20 dc.l     $00000010,$0000000F,$00000017,$00000020
   002b84:  00 00 00 30 00 00 00 45 00 00 00 51 00 00 00 60 dc.l     $00000030,$00000045,$00000051,$00000060
@@ -879,8 +889,8 @@ TimingTable_2b64:
   002bd4:  00 00 00 03 00 00 00 00 00 00 03 c0 00 00 00 4e dc.l     $00000003,$00000000,$000003C0,$0000004E
   002be4:  00 00 00 06 00 00 00 06 00 00 00 00 00 00 03 60 dc.l     $00000006,$00000006,$00000000,$00000360
   002bf4:  00 00 00 02 01 df 00 1f dc.l     $00000002,$01DF001F
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
-TimingTable_2bfc:
+* 12" (source: Rubik) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM16Parms:
   002bfc:  80 00 00 00 00 00 00 00 00 00 00 e0 00 00 20 00 dc.l     $80000000,$00000000,$000000E0,$00002000
   002c0c:  00 00 00 08 00 00 00 0e 00 00 00 15 00 00 00 20 dc.l     $00000008,$0000000E,$00000015,$00000020
   002c1c:  00 00 00 30 00 00 00 4f 00 00 00 50 00 00 00 60 dc.l     $00000030,$0000004F,$00000050,$00000060
@@ -891,8 +901,8 @@ TimingTable_2bfc:
   002c6c:  00 00 00 03 00 00 00 00 00 00 03 00 00 00 00 26 dc.l     $00000003,$00000000,$00000300,$00000026
   002c7c:  00 00 00 06 00 00 00 02 00 00 00 00 00 00 02 60 dc.l     $00000006,$00000002,$00000000,$00000260
   002c8c:  00 00 00 02 01 7f 00 0f dc.l     $00000002,$017F000F
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (modes 2,12)
-TimingTable_2c94:
+* NTSC 640x480, convolved (source: overscan) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM12CParms:
   002c94:  c1 00 00 00 00 00 00 01 00 00 00 f8 00 00 20 00 dc.l     $C1000000,$00000001,$000000F8,$00002000
   002ca4:  00 00 02 00 00 00 00 0c 00 00 00 11 00 00 00 22 dc.l     $00000200,$0000000C,$00000011,$00000022
   002cb4:  00 00 00 30 00 00 00 47 00 00 00 53 00 00 00 60 dc.l     $00000030,$00000047,$00000053,$00000060
@@ -903,8 +913,8 @@ TimingTable_2c94:
   002d04:  00 00 00 03 00 00 00 00 00 00 01 e1 00 00 00 20 dc.l     $00000003,$00000000,$000001E1,$00000020
   002d14:  00 00 00 06 00 00 00 06 00 00 00 6e 00 00 01 4a dc.l     $00000006,$00000006,$0000006E,$0000014A
   002d24:  00 00 00 02 01 df 00 ff dc.l     $00000002,$01DF00FF
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (mode 4)
-TimingTable_2d2c:
+* NTSC 512x384, convolved (source: underscan) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM12CuParms:
   002d2c:  c1 00 00 00 00 00 00 01 00 00 00 f8 00 00 20 00 dc.l     $C1000000,$00000001,$000000F8,$00002000
   002d3c:  00 00 02 00 00 00 00 0c 00 00 00 11 00 00 00 22 dc.l     $00000200,$0000000C,$00000011,$00000022
   002d4c:  00 00 00 30 00 00 00 47 00 00 00 53 00 00 00 60 dc.l     $00000030,$00000047,$00000053,$00000060
@@ -915,8 +925,8 @@ TimingTable_2d2c:
   002d9c:  00 00 00 03 00 00 00 00 00 00 01 b1 00 00 00 50 dc.l     $00000003,$00000000,$000001B1,$00000050
   002dac:  00 00 00 06 00 00 00 06 00 00 00 6e 00 00 01 4a dc.l     $00000006,$00000006,$0000006E,$0000014A
   002dbc:  00 00 00 02 01 7f 00 ff dc.l     $00000002,$017F00FF
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (mode 8)
-TimingTable_2dc4:
+* PAL 768x576, convolved (source: overscan) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM14CParms:
   002dc4:  c1 00 00 00 00 00 00 01 00 00 00 f8 00 00 20 00 dc.l     $C1000000,$00000001,$000000F8,$00002000
   002dd4:  00 00 02 00 00 00 00 0d 00 00 00 19 00 00 00 21 dc.l     $00000200,$0000000D,$00000019,$00000021
   002de4:  00 00 00 30 00 00 00 46 00 00 00 54 00 00 00 60 dc.l     $00000030,$00000046,$00000054,$00000060
@@ -927,8 +937,8 @@ TimingTable_2dc4:
   002e34:  00 00 00 03 00 00 00 00 00 00 02 40 00 00 00 27 dc.l     $00000003,$00000000,$00000240,$00000027
   002e44:  00 00 00 05 00 00 00 05 00 00 00 5e 00 00 01 93 dc.l     $00000005,$00000005,$0000005E,$00000193
   002e54:  00 00 00 02 02 3f 00 ff dc.l     $00000002,$023F00FF
-* per-monitor video timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs (mode 0)
-TimingTable_2e5c:
+* PAL 640x480, convolved (source: underscan) boot timing table: RAMDAC mode, layout, MFB serial regs, 15 timing regs
+pOBM14CuParms:
   002e5c:  c1 00 00 00 00 00 00 01 00 00 00 f8 00 00 20 00 dc.l     $C1000000,$00000001,$000000F8,$00002000
   002e6c:  00 00 02 00 00 00 00 0d 00 00 00 19 00 00 00 21 dc.l     $00000200,$0000000D,$00000019,$00000021
   002e7c:  00 00 00 30 00 00 00 46 00 00 00 54 00 00 00 60 dc.l     $00000030,$00000046,$00000054,$00000060

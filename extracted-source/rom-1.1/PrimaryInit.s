@@ -91,6 +91,7 @@ PrimaryInit:
   001cd4:  a0 5d                dc.w     $a05d  ; _SwapMMUMode  back to previous addressing mode
 * Read this slot's saved video mode from PRAM and read the monitor
 * sense lines, so the saved mode can be checked against what is plugged in.
+* (source: GetMonitor)
   001cd6:  20 03                move.l   d3, d0
   001cd8:  9e fc 00 38          suba.w   #$38, a7
   001cdc:  20 4f                movea.l  a7, a0
@@ -167,6 +168,7 @@ L1d78:                   ; 1.0: L223c $223C
   001d88:  67 00 04 6c          beq.w    $21f6  ; -> L21f6  (not in 1.0)
 * Reconcile saved-mode vs. sensed-monitor; rewrite PRAM if they
 * disagree (Slot Manager sReadPRAMRec/sPutPRAMRec).
+* (source: CheckInval)
   001d8c:  28 01                move.l   d1, d4
   001d8e:  2a 04                move.l   d4, d5
   001d90:  42 03                clr.b    d3  ; 1.0: move.b #$f0, d3  D3 = 0 (1.0: $F0)
@@ -352,6 +354,7 @@ L1f5a:                   ; 1.0: L240a $240A
   001f5a:  a0 5d                dc.w     $a05d  ; _SwapMMUMode
   001f5c:  28 1f                move.l   (a7)+, d4
 * (1.0 $240E-$2416: 4 instructions; no counterpart here)
+* Source Prune: keep the sensed monitor's sRsrcs, delete the rest (DisableSRsrc).
   001f5e:  45 fa 06 c8          lea.l    $2628(pc), a2  ; -> VideoSRsrcList
   001f62:  72 1b                moveq    #$1b, d1  ; 1.0: moveq #$7, d1  28 ids (1.0: 8)
 L1f64:                   ; 1.0: L2420 $2420
@@ -411,6 +414,8 @@ L1fcc:                   ; 1.0: L247e $247E
   001fcc:  51 c9 ff b4          dbra     d1, $1f82  ; -> L1f82
   001fd0:  0c 47 00 1c          cmpi.w   #$1c, d7  ; 1.0: cmpi.w #$8, d7  all 28 deleted: nothing to drive
   001fd4:  67 00 02 1a          beq.w    $21f0  ; -> L21f0
+* Source HWSetUp: pick the monitor's parameter table (pOBM...Parms below);
+* the GC tests its own monitor codes and has only the convolved TV tables.
   001fd8:  2f 04                move.l   d4, -(a7)
 * (1.0 $248C: bclr.b #$5, d4; no counterpart here)
   001fda:  1a 04                move.b   d4, d5
@@ -605,6 +610,7 @@ L2186:                   ; 1.0: L264e $264E
 L21ae:                   ; 1.0: L2672 $2672
   0021ae:  28 fc ff ff ff ff    move.l   #$ffffffff, (a4)+
   0021b4:  51 c9 ff f8          dbra     d1, $21ae  ; -> L21ae
+* Source SwapBack/CleanUp: start video, restore the MMU mode, drop the spBlock.
 L21b8:                   ; 1.0: L267c $267C
   0021b8:  28 49                movea.l  a1, a4
   0021ba:  d9 fc 0c 00 73 18    adda.l   #$c007318, a4  ; MFB/Am29000 param block +$18
@@ -834,7 +840,9 @@ L242e:                   ; 1.0: L28a2 $28A2
   002432:  29 80 48 00          move.l   d0, (a4, d4.l)
   002436:  51 ca ff f6          dbra     d2, $242e  ; -> L242e
   00243a:  4e 75                rts
-* extended sense; 1.0: sub_28b0 $28B0
+* pGetXtndSense  -  extended monitor sense (source name, JMFBPrimaryInit.a);
+* the driver's XtdSense ($3A1E) is the same algorithm.
+* extended sense; 1.0: pGetXtndSense $28B0
 XtdSense:
   00243c:  42 40                clr.w    d0
   00243e:  72 00                moveq    #$0, d1
@@ -889,7 +897,7 @@ XtdSense:
   002522:  42 b4 48 00          clr.l    (a4, d4.l)
   002526:  4e 75                rts
 * WaitForVBlankCopy  -  a copy of the VideoDriver's WaitForVBlank ($33C8),
-* with no caller.  (The extended-sense copy is sub_28b0.)
+* with no caller.  (The extended-sense copy is pGetXtndSense.)
 * 1.0: WaitForVBlankCopy $299C
 * not reached from the entry points (no reference in this code)
 WaitForVBlankCopy:

@@ -155,6 +155,7 @@ layout, the drive-one-read-the-others extended-sense scheme) and supplies the
 | `GoIODone` | driver IODone tail (source ExitDrvr; `L5cba` is the source's GoIODone) |
 | `GetGammaCSpec` / `SetIntCom` / `DisableVGuts` / `EnableVGuts` | the same names (labels taken from the source) |
 | `LoadTiming` | the source's own `JMFBSetDepth` (the GC gave the name to the new outer routine; named after its 1.1 counterpart) |
+| `pGetXtndSense`, `pOBM…Parms` (PrimaryInit) | the source's extended sense and per-monitor parameter tables (`JMFBPrimaryInit.a`) |
 
 The GC is a hardware *variant* (Am29000 + MFB + AC842 at different register
 offsets than the JMFB's Endeavor/Stopwatch/CLUT), so field offsets differ, but

@@ -42,7 +42,7 @@ NOTES_11 = {
     0x1fea: ('LoadBoardTiming', 'sFindStruct/sGetBlock of board id $7E, the timing sBlock (new in 1.1)'),
     0x240e: ('SerialShiftOutReg', '1.0: SerialShiftOutReg $2880'),
     0x242a: ('RegTouchLoop', '1.0: RegTouchLoop $289E'),
-    0x243c: ('XtdSense', 'extended sense; 1.0: sub_28b0 $28B0'),
+    0x243c: ('XtdSense', 'extended sense; 1.0: pGetXtndSense $28B0'),
     0x2528: ('WaitForVBlankCopy', '1.0: WaitForVBlankCopy $299C'),
     0x2598: ('RAMDACProbe', 'RAMDAC probe (new in 1.1): $06 into PCBR0, 0 into PCBR1, PCBR0 read back; '
                             '$06 = AC842A -> D1 = 1 (16 bpp sRsrcs, id bit 5)'),
@@ -268,13 +268,13 @@ LINES_11 = {
 # ---- 1.0a16 (prerelease, June 1990)
 NOTES_A16 = {
     # PrimaryInit boot tables that differ from 1.0's (timing registers: H values + 2)
-    0x2c52: ('TimingTable_2c52', 'NTSC 640x480 boot table: H back porch 42, front porch 56 (1.0: 38, 42), '
+    0x2c52: ('pOBM12CParms', 'NTSC 640x480 boot table: H back porch 42, front porch 56 (1.0: 38, 42), '
                                  'so the line is 798 pixels (1.0: 780)'),
-    0x2cea: ('TimingTable_2cea', 'NTSC 512x384 boot table: H back porch 106, front porch 102 (1.0: 98, 110), '
+    0x2cea: ('pOBM12CuParms', 'NTSC 512x384 boot table: H back porch 106, front porch 102 (1.0: 98, 110), '
                                  'the picture 8 pixels later, same 780 total'),
-    0x2d82: ('TimingTable_2d82', 'PAL 768x576 boot table: H back porch 51, front porch 56, register 2 $160 '
+    0x2d82: ('pOBM14CParms', 'PAL 768x576 boot table: H back porch 51, front porch 56, register 2 $160 '
                                  '(1.0: 53, 54, $15E)'),
-    0x2e1a: ('TimingTable_2e1a', 'PAL 640x480 boot table, in fact 616x460: H 616/169/70/105 (total 960), '
+    0x2e1a: ('pOBM14CuParms', 'PAL 640x480 boot table, in fact 616x460: H 616/169/70/105 (total 960), '
                                  'V 518/97/5/5 half-lines, register 2 $E9 (1.0: 640/117/69/118, 944, 528/87/5/5, '
                                  '$120); the name record says \'PAL Display 616*460\', the driver table and '
                                  'the VPBlocks 640x480'),
