@@ -1,9 +1,30 @@
-# What changed, 25-29 November 2026
+# What changed, 25 November - 16 December 2026
 
 A summary of the work from the exact decryption of the firmware
 (`35a63a3`) onwards, grouped by topic. The commit log has the details; the
 appendix of [`control-panel/HOST_CARD_PROTOCOL.md`](control-panel/HOST_CARD_PROTOCOL.md)
 lists the earlier statements this work corrected.
+
+## Since the 29 November release
+
+* The later declaration ROM 1.1 is commented from the 1.0 listings (49 of its
+  55 routines matched to 1.0, the six new ones annotated by hand), and the
+  prerelease 1.0a16 is listed for the first time, with every difference from
+  1.0 in `extracted-source/rom-1.0a16/README.md` (`rom11_dasm.py` does both
+  and checks every listed byte).
+* New in 1.1: per-monitor start-up colours (most likely the 21" "Page-White
+  correction"), the grey level in the blue channel on mono monitors
+  everywhere, and a 16th word in each timing record. 1.0a16's GetBaseAddr
+  lacks the video-memory offset, and one of its 4 bpp modes points to the
+  12" monitor's parameters.
+* A 28th bug: 1.0's SecondaryInit `$2FD0` clears low-memory byte `$30`
+  instead of its parameter block's spTBMask (fixed in 1.1).
+* A cross-reference check of all docs (about 2,300 cited addresses, every
+  section reference and link) fixed five errors.
+* `control-panel/rebuild_check.py` regenerates every generated file in a
+  scratch copy and compares it with the committed one (45 files, 53 with
+  both newer ROMs: all identical).
+* The README starts with a reading path.
 
 ## The firmware, exact
 

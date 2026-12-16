@@ -4,6 +4,21 @@ A full reverse-engineering pass over Apple's **Macintosh Display Card 8•24 GC*
 (1990): its NuBus declaration ROM, its System 7 control-panel software, and
 the Am29000 coprocessor firmware hidden inside that software.
 
+## Start here
+
+1. [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md): the card and its software on one
+   page, from start-up to how a QuickDraw call reaches the Am29000.
+2. [`HARDWARE.html`](HARDWARE.html): the memory layout and every register
+   (download it and open it in a browser).
+3. This README's [Where things stand](#where-things-stand),
+   [Open questions](#open-questions) and
+   [bug table](#bugs-and-slips-in-the-shipping-software).
+4. [`control-panel/HOST_CARD_PROTOCOL.md`](control-panel/HOST_CARD_PROTOCOL.md):
+   the full evidence, by topic; its reader's guide at the top says which
+   section answers what.
+5. [`READING_THE_LISTINGS.md`](READING_THE_LISTINGS.md), before opening the
+   disassembly listings; [`CHANGES.md`](CHANGES.md) for what changed recently.
+
 The 8•24 GC pairs a plain 68k-driven framebuffer card with an on-board
 **AMD Am29000 RISC coprocessor** ("QuickDraw GC") that accelerates QuickDraw
 drawing by 5–30×. The two halves are covered by two independent write-ups:
@@ -202,6 +217,17 @@ python3 -E -P gc24_sw11_dasm.py $OUT/r6/gc24_-4048.bin gc24_sw11_notes.py gc24_s
 # python3 -E -P rom11_dasm.py 341-0266_1.1.BIN ../extracted-source/rom-1.1
 # python3 -E -P rom11_dasm.py Dolphin_1.0A16.BIN ../extracted-source/rom-1.0a16
 ```
+
+`rebuild_check.py` runs all of this in a scratch copy and compares every
+generated file with the committed one, without writing to the repo:
+
+```bash
+python3 -s -E control-panel/rebuild_check.py [--rom11 341-0266_1.1.BIN] [--rom-a16 Dolphin_1.0A16.BIN]
+```
+
+It checks 45 files (53 with both ROM images) and exits non-zero on any
+difference; steps whose input is missing (the ROMs, the System 6 resource
+fork on a non-Mac file system, capstone) are skipped with a note.
 
 `Hand.asm` and `Boot.asm` (both releases) and the 68k listings (`gc24.s`,
 `DRVR.s`, `cdev.s`, the INITs, `extracted-source/*.s`) carry hand-written
