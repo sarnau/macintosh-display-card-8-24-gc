@@ -419,7 +419,7 @@ The 1.1 ROM detects the AC842A by writing <code>$06</code> to PCBR0 and 0 to PCB
 bit-22 alias (<code>dst | $00400000</code>), so each store fills with that colour. This works only in the linear layout. No host code touches this range.</p>
 
 <h2 id="order">Mode programming order</h2>
-<p>This is the video driver's <code>sub_5FD4</code>, run after a WaitForVBlank:</p>
+<p>This is the video driver's <code>LoadTiming</code> (<code>$5FD4</code>), run after a WaitForVBlank:</p>
 <ol class="steps">
 <li><code>$46C00008</code> ← long 0 (pixel bus control).</li>
 <li><code>$44000080</code> (linear) and <code>$4400007C</code> ← long 1 (interleaved).</li>

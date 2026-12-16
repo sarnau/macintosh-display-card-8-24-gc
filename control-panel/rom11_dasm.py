@@ -69,7 +69,7 @@ NOTES_11 = {
     0x33c8: ('WaitForVBlank', '1.0: WaitForVBlank $5D3E'),
     0x3436: ('JMFBSetDepth', '1.0: JMFBSetDepth $5DA8'),
     0x3684: ('LoadTiming', 'timing loader: reads the record of saveModeTbl for the depth: RAMDAC mode, regs '
-                           '$7C/$04/$00/$A0, TV clock, 15 timing regs; 1.0: sub_5fd4 $5FD4'),
+                           '$7C/$04/$00/$A0, TV clock, 15 timing regs; 1.0: LoadTiming $5FD4'),
     0x3884: ('GrayScreen', '1.0: GrayScreen $6176'),
     0x39ae: ('GrayPatterns', '1.0: GrayPatterns $6288'),
     0x39c6: ('SerialShiftOut', '1.0: SerialShiftOut $629C'),

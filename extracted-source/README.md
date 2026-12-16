@@ -149,12 +149,12 @@ layout, the drive-one-read-the-others extended-sense scheme) and supplies the
 |-------------|-------------|
 | `VideoOpen` / `VideoCtl` / `VideoStatus` / `VideoClose` | driver bottleneck routines |
 | `ChkMode` / `ChkPage` | mode / page validation |
-| `JMFBSetDepth` | hand the mode to the Am29000 (`VidComm` at `+$0C00'7300`) and load the timing table (`sub_5fd4`: RAMDAC mode, display start, row bytes, timing registers) |
+| `JMFBSetDepth` | hand the mode to the Am29000 (`VidComm` at `+$0C00'7300`) and load the timing table (`LoadTiming`: RAMDAC mode, display start, row bytes, timing registers) |
 | `GrayScreen` / `GrayPatterns` | 50%-gray fill + per-depth patterns |
 | `XtdSense` | extended monitor sense |
 | `GoIODone` | driver IODone tail (source ExitDrvr; `L5cba` is the source's GoIODone) |
-| `sub_5758` / `sub_59ae` / `sub_59ce` / `sub_5a1e` | GetGammaCSpec / SetIntCom / DisableVGuts / EnableVGuts |
-| `sub_5fd4` | the source's own `JMFBSetDepth` (the GC gave the name to the new outer routine) |
+| `GetGammaCSpec` / `SetIntCom` / `DisableVGuts` / `EnableVGuts` | the same names (labels taken from the source) |
+| `LoadTiming` | the source's own `JMFBSetDepth` (the GC gave the name to the new outer routine; named after its 1.1 counterpart) |
 
 The GC is a hardware *variant* (Am29000 + MFB + AC842 at different register
 offsets than the JMFB's Endeavor/Stopwatch/CLUT), so field offsets differ, but

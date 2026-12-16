@@ -1164,7 +1164,7 @@ L540a:                   ; 1.0: L545e $545E
   00541a:  a7 1e                dc.w     $a71e  ; _NewPtrSysClear  alloc 16-byte slot-int queue element
   00541c:  66 00 00 b4          bne.w    $54d2  ; -> L54d2
   005420:  27 48 00 10          move.l   a0, $10(a3)  ; [saveSQElPtr]
-  005424:  61 00 05 9c          bsr.w    $59c2  ; -> sub_59c2  sub_5a1e: install the VBL slot interrupt
+  005424:  61 00 05 9c          bsr.w    $59c2  ; -> EnableVGuts  EnableVGuts: install the VBL slot interrupt
   005428:  66 00 00 a8          bne.w    $54d2  ; -> L54d2
 * Ask the Slot Manager for this sResource's video-parameter block
 * (sNextTypeSRsrc/sFindStruct/sGetBlock).  On success point storage.$14/$18
@@ -1253,7 +1253,7 @@ VideoCtl:
   0054fa:  24 40                movea.l  d0, a2  ; A2 = stripped csParam
   0054fc:  30 28 00 1a          move.w   $1a(a0), d0  ; D0 = csCode
   005500:  0c 40 00 09          cmpi.w   #$9, d0  ; range-check 0..9
-  005504:  62 1c                bhi.b    $5522  ; -> L5522
+  005504:  62 1c                bhi.b    $5522  ; -> CtlBad
   005506:  30 3b 02 06          move.w   $550e(pc, d0.w), d0  ; -> ControlJumpTable
   00550a:  4e fb 00 02          jmp      $550e(pc, d0.w)  ; -> ControlJumpTable
 * jump table (word offsets relative to $550E, indexed by selector*2):
@@ -1269,16 +1269,18 @@ ControlJumpTable:
   00551c:  04 4e                dc.w     $044E  ; csCode 7 -> Ctl_SetInterrupt
   00551e:  05 1e                dc.w     $051E  ; csCode 8 -> Ctl_DirectSetEntries
   005520:  05 32                dc.w     $0532  ; csCode 9 -> Ctl_SetDefaultMode
-* Common exits: L557e=controlErr (-17, $EF), Ctl_KillIO=noErr
-* (source: CtlBad, CtlGood, CtlDone = L5584)
-L5522:                   ; 1.0: L557e $557E
+* Common exits: CtlBad=controlErr (-17, $EF), Ctl_KillIO=noErr
+* (source names; Ctl_KillIO is the source's CtlGood)
+* 1.0: CtlBad $557E
+CtlBad:
   005522:  70 ef                moveq    #$ef, d0
-  005524:  60 02                bra.b    $5528  ; -> L5528
+  005524:  60 02                bra.b    $5528  ; -> CtlDone
 * return D0 as result and fall into IODone (GoIODone)
 * 1.0: Ctl_KillIO $5582
 Ctl_KillIO:
   005526:  70 00                moveq    #$0, d0
-L5528:                   ; 1.0: L5584 $5584
+* 1.0: CtlDone $5584
+CtlDone:
   005528:  20 5f                movea.l  (a7)+, a0
   00552a:  60 00 07 22          bra.w    $5c4e  ; -> GoIODone
 * csCode 0  cscReset  -  reset CLUT to gray and re-assert the mode
@@ -1289,7 +1291,7 @@ Ctl_Reset:
   005534:  36 bc 00 80          move.w   #$80, (a3)  ; [saveMode]
   005538:  32 12                move.w   (a2), d1
   00553a:  61 00 07 22          bsr.w    $5c5e  ; -> ChkMode
-  00553e:  66 e2                bne.b    $5522  ; -> L5522
+  00553e:  66 e2                bne.b    $5522  ; -> CtlBad
   005540:  61 00 07 e6          bsr.w    $5d28  ; -> JMFBSetDepth
   005544:  25 6b 00 08 00 08    move.l   $8(a3), $8(a2)  ; [saveVidBase]
   00554a:  61 00 0b aa          bsr.w    $60f6  ; -> GrayScreen
@@ -1301,10 +1303,10 @@ Ctl_Reset:
 Ctl_SetMode:
   005550:  32 12                move.w   (a2), d1
   005552:  61 00 07 0a          bsr.w    $5c5e  ; -> ChkMode
-  005556:  66 ca                bne.b    $5522  ; -> L5522
+  005556:  66 ca                bne.b    $5522  ; -> CtlBad
   005558:  30 2a 00 06          move.w   $6(a2), d0
   00555c:  61 00 07 5c          bsr.w    $5cba  ; -> ChkPage  validate page -> ChkPage
-  005560:  66 c0                bne.b    $5522  ; -> L5522
+  005560:  66 c0                bne.b    $5522  ; -> CtlBad
   005562:  34 12                move.w   (a2), d2
   005564:  b4 53                cmp.w    (a3), d2  ; [saveMode] same mode already active? skip reprogram
   005566:  67 5c                beq.b    $55c4  ; -> L55c4
@@ -1346,14 +1348,14 @@ L55c4:                   ; 1.0: L5620 $5620
   0055ca:  60 00 ff 5a          bra.w    $5526  ; -> Ctl_KillIO
 * csCode 3  cscSetEntries  -  load colour table entries into the CLUT.
 * (A2)=ColorSpec array ptr, $4(A2)=start index (-1 = use .value fields),
-* $6(A2)=count-1.  Gamma-corrects each entry (sub_5758) and, for mono
+* $6(A2)=count-1.  Gamma-corrects each entry (GetGammaCSpec) and, for mono
 * monitors, converts RGB to luminance first.
 * 1.0: Ctl_SetEntries $562A
 Ctl_SetEntries:
   0055ce:  20 12                move.l   (a2), d0
-  0055d0:  67 00 ff 50          beq.w    $5522  ; -> L5522
+  0055d0:  67 00 ff 50          beq.w    $5522  ; -> CtlBad
   0055d4:  08 2b 00 0a 00 18    btst.b   #$a, $18(a3)  ; 1.0: btst.b #$a, $1c(a3) ; [GFlags.DirectModeFlag] reject if CLUT not valid (direct mode)
-  0055da:  66 00 ff 46          bne.w    $5522  ; -> L5522
+  0055da:  66 00 ff 46          bne.w    $5522  ; -> CtlBad
 L55de:                   ; 1.0: L563a $563A
   0055de:  48 e7 0f 0e          movem.l  d4-d7/a4-a6, -(a7)  ; (shared entry: also used by DirectSetEntries)
   0055e2:  3a 2b 00 18          move.w   $18(a3), d5  ; 1.0: move.w $1c(a3), d5 ; [GFlags]
@@ -1402,7 +1404,7 @@ L5644:                   ; 1.0: L56a0 $56A0
   005654:  26 40                movea.l  d0, a3
 * Pass 1: build gamma-corrected/luminance ColorSpecs on the stack
 L5656:                   ; 1.0: L56b2 $56B2
-  005656:  61 00 00 a4          bsr.w    $56fc  ; -> sub_56fc
+  005656:  61 00 00 a4          bsr.w    $56fc  ; -> GetGammaCSpec
   00565a:  20 c2                move.l   d2, (a0)+
   00565c:  51 cb ff f8          dbra     d3, $5656  ; -> L5656
   005660:  36 2a 00 06          move.w   $6(a2), d3
@@ -1474,13 +1476,13 @@ L56e4:                   ; 1.0: L5740 $5740
   0056f0:  60 00 fe 34          bra.w    $5526  ; -> Ctl_KillIO
 L56f4:                   ; 1.0: L5750 $5750
   0056f4:  4c df 70 f0          movem.l  (a7)+, d4-d7/a4-a6
-  0056f8:  60 00 fe 28          bra.w    $5522  ; -> L5522
-* sub_5758  -  produce one gamma-corrected CLUT triple (source: GetGammaCSpec).
+  0056f8:  60 00 fe 28          bra.w    $5522  ; -> CtlBad
+* GetGammaCSpec  -  produce one gamma-corrected CLUT triple (source name).
 * Reads value+R,G,B from (A3); if mono (D5 flags) folds RGB to luminance
 * using the NTSC weights $4CCC (1.0)/$970A/$1C29 (0.30/0.59/0.11); indexes the
 * per-channel gamma tables A4/A5/A6; returns packed value|R|G|B in D2.
-* 1.0: sub_5758 $5758
-sub_56fc:
+* 1.0: GetGammaCSpec $5758
+GetGammaCSpec:
   0056fc:  2f 03                move.l   d3, -(a7)
   0056fe:  36 1b                move.w   (a3)+, d3  ; [saveMode]
   005700:  30 1b                move.w   (a3)+, d0  ; [saveMode]
@@ -1527,21 +1529,21 @@ Ctl_SetGamma:
   005750:  67 00 00 a4          beq.w    $57f6  ; -> L57f6
   005754:  24 40                movea.l  d0, a2
   005756:  4a 52                tst.w    (a2)
-  005758:  66 00 fd c8          bne.w    $5522  ; -> L5522
+  005758:  66 00 fd c8          bne.w    $5522  ; -> CtlBad
   00575c:  0c 6b 00 06 00 24    cmpi.w   #$6, $24(a3)  ; 1.0: cmpi.w #$6, $28(a3) ; [saveID]
   005762:  66 06                bne.b    $576a  ; -> L576a
   005764:  4a 6a 00 02          tst.w    $2(a2)
   005768:  67 20                beq.b    $578a  ; -> L578a
 L576a:                   ; 1.0: L57c6 $57C6
   00576a:  0c 6a 00 1d 00 02    cmpi.w   #$1d, $2(a2)
-  005770:  66 00 fd b0          bne.w    $5522  ; -> L5522
+  005770:  66 00 fd b0          bne.w    $5522  ; -> CtlBad
   005774:  4a 6a 00 04          tst.w    $4(a2)
   005778:  67 10                beq.b    $578a  ; -> L578a
   00577a:  30 2a 00 0c          move.w   $c(a2), d0
   00577e:  b0 6b 00 24          cmp.w    $24(a3), d0  ; 1.0: cmp.w $28(a3), d0 ; [saveID]
   005782:  67 06                beq.b    $578a  ; -> L578a
   005784:  52 40                addq.w   #$1, d0
-  005786:  66 00 fd 9a          bne.w    $5522  ; -> L5522
+  005786:  66 00 fd 9a          bne.w    $5522  ; -> CtlBad
 L578a:                   ; 1.0: L57e6 $57E6
   00578a:  20 6b 00 14          movea.l  $14(a3), a0  ; 1.0: movea.l $18(a3), a0 ; [saveGammaPtr]
   00578e:  30 2a 00 04          move.w   $4(a2), d0
@@ -1559,7 +1561,7 @@ L57aa:                   ; 1.0: L5806 $5806
   0057b2:  d0 6a 00 04          add.w    $4(a2), d0
   0057b6:  06 40 00 0c          addi.w   #$c, d0
   0057ba:  a5 1e                dc.w     $a51e  ; _NewPtrSys
-  0057bc:  66 00 fd 64          bne.w    $5522  ; -> L5522
+  0057bc:  66 00 fd 64          bne.w    $5522  ; -> CtlBad
   0057c0:  20 2b 00 14          move.l   $14(a3), d0  ; 1.0: move.l $18(a3), d0 ; [saveGammaPtr]
   0057c4:  27 48 00 14          move.l   a0, $14(a3)  ; 1.0: move.l a0, $18(a3) ; [saveGammaPtr]
   0057c8:  4a 80                tst.l    d0
@@ -1652,10 +1654,10 @@ Ctl_GrayPage:
   00589e:  32 13                move.w   (a3), d1  ; [saveMode]
   0058a0:  34 81                move.w   d1, (a2)
   0058a2:  61 00 03 ba          bsr.w    $5c5e  ; -> ChkMode
-  0058a6:  66 00 fc 7a          bne.w    $5522  ; -> L5522
+  0058a6:  66 00 fc 7a          bne.w    $5522  ; -> CtlBad
   0058aa:  30 2a 00 06          move.w   $6(a2), d0
   0058ae:  61 00 04 0a          bsr.w    $5cba  ; -> ChkPage
-  0058b2:  66 00 fc 6e          bne.w    $5522  ; -> L5522
+  0058b2:  66 00 fc 6e          bne.w    $5522  ; -> CtlBad
   0058b6:  61 00 08 3e          bsr.w    $60f6  ; -> GrayScreen
   0058ba:  08 2b 00 0a 00 18    btst.b   #$a, $18(a3)  ; 1.0: btst.b #$a, $1c(a3) ; [GFlags.DirectModeFlag]
   0058c0:  67 00 fc 64          beq.w    $5526  ; -> Ctl_KillIO
@@ -1704,7 +1706,7 @@ L5922:                   ; 1.0: L597e $597E
   005938:  a0 5d                dc.w     $a05d  ; _SwapMMUMode
   00593a:  60 00 fb ea          bra.w    $5526  ; -> Ctl_KillIO
 * csCode 6  cscSetGray  -  select colour vs. luminance (gray) CLUT.
-* (A2).b = 0 colour / 1 luminance.  Stored in flag bit 0 via sub_59ae.
+* (A2).b = 0 colour / 1 luminance.  Stored in flag bit 0 via SetIntCom.
 * 1.0: Ctl_SetGray $599A
 Ctl_SetGray:
   00593e:  08 2b 00 0c 00 18    btst.b   #$c, $18(a3)  ; 1.0: btst.b #$c, $1c(a3) ; [GFlags.MonoFlag]
@@ -1712,34 +1714,34 @@ Ctl_SetGray:
   005946:  14 bc 00 01          move.b   #$1, (a2)
 L594a:                   ; 1.0: L59a6 $59A6
   00594a:  72 00                moveq    #$0, d1
-  00594c:  61 04                bsr.b    $5952  ; -> sub_5952
+  00594c:  61 04                bsr.b    $5952  ; -> SetIntCom
   00594e:  60 00 fb d6          bra.w    $5526  ; -> Ctl_KillIO
-* sub_59ae  -  store one bit of (A2) into storage flag bit D1 (source: SetIntCom)
+* SetIntCom  -  store one bit of (A2) into storage flag bit D1 (source name)
 * (D1=0 -> luminance flag, D1=1 -> interrupt-enable flag).
-* 1.0: sub_59ae $59AE
-sub_5952:
+* 1.0: SetIntCom $59AE
+SetIntCom:
   005952:  10 12                move.b   (a2), d0
   005954:  ef eb 08 41 00 18    bfins    d0, $18(a3){1:1}  ; 1.0: bfins d0, $1c(a3){1:1} ; [GFlags]
   00595a:  4e 75                rts
 * csCode 7  cscSetInterrupt  -  enable/disable VBL interrupts.
-* (A2).b = 0 enable / 1 disable.  Installs (sub_5a1e) or removes
-* (sub_59ce) the slot VBL interrupt handler accordingly.
+* (A2).b = 0 enable / 1 disable.  Installs (EnableVGuts) or removes
+* (DisableVGuts) the slot VBL interrupt handler accordingly.
 * 1.0: Ctl_SetInterrupt $59B8
 Ctl_SetInterrupt:
   00595c:  72 01                moveq    #$1, d1
-  00595e:  61 f2                bsr.b    $5952  ; -> sub_5952
+  00595e:  61 f2                bsr.b    $5952  ; -> SetIntCom
   005960:  66 0a                bne.b    $596c  ; -> L596c
-  005962:  61 5e                bsr.b    $59c2  ; -> sub_59c2
-  005964:  66 00 fb bc          bne.w    $5522  ; -> L5522
+  005962:  61 5e                bsr.b    $59c2  ; -> EnableVGuts
+  005964:  66 00 fb bc          bne.w    $5522  ; -> CtlBad
   005968:  60 00 fb bc          bra.w    $5526  ; -> Ctl_KillIO
 L596c:                   ; 1.0: L59c8 $59C8
-  00596c:  61 04                bsr.b    $5972  ; -> sub_5972
+  00596c:  61 04                bsr.b    $5972  ; -> DisableVGuts
   00596e:  60 00 fb b6          bra.w    $5526  ; -> Ctl_KillIO
-* sub_59ce  -  disable and remove the card VBL interrupt (source: DisableVGuts).
+* DisableVGuts  -  disable and remove the card VBL interrupt (source name).
 * Sets timing control to 3 (interrupt off) through $04C00000/$0440003C, and
 * _SIntRemove's the slot queue element (storage.$10).
-* 1.0: sub_59ce $59CE
-sub_5972:
+* 1.0: DisableVGuts $59CE
+DisableVGuts:
   005972:  48 e7 f8 88          movem.l  d0-d4/a0/a4, -(a7)
   005976:  70 01                moveq    #$1, d0
   005978:  a0 5d                dc.w     $a05d  ; _SwapMMUMode ->32-bit mode
@@ -1768,13 +1770,13 @@ L598a:                   ; 1.0: L59e6 $59E6
   0059ba:  46 df                move.w   (a7)+, sr
   0059bc:  4c df 11 1f          movem.l  (a7)+, d0-d4/a0/a4
   0059c0:  4e 75                rts
-* sub_5a1e  -  install the slot VBL interrupt handler.
+* EnableVGuts  -  install the slot VBL interrupt handler.
 * Fills the SlotIntQElement (storage.$10): siInterval=6,
 * (source: EnableVGuts) siIntHandler=VBLInterruptTask, sqParm = base+$0440'0048 (VBL ack);
 * _SIntInstall's it, then sets timing control to 1 (running, slot
 * interrupt on).  Returns D0 status.
-* 1.0: sub_5a1e $5A1E
-sub_59c2:
+* 1.0: EnableVGuts $5A1E
+EnableVGuts:
   0059c2:  48 e7 c8 a8          movem.l  d0-d1/d4/a0/a2/a4, -(a7)
   0059c6:  45 fa 08 72          lea.l    $623a(pc), a2  ; -> VBLInterruptTask
   0059ca:  20 0a                move.l   a2, d0
@@ -1813,9 +1815,9 @@ L5a24:                   ; 1.0: L5a80 $5A80
 * 1.0: Ctl_DirectSetEntries $5A88
 Ctl_DirectSetEntries:
   005a2c:  20 12                move.l   (a2), d0
-  005a2e:  67 00 fa f2          beq.w    $5522  ; -> L5522
+  005a2e:  67 00 fa f2          beq.w    $5522  ; -> CtlBad
   005a32:  08 2b 00 0a 00 18    btst.b   #$a, $18(a3)  ; 1.0: btst.b #$a, $1c(a3) ; [GFlags.DirectModeFlag]
-  005a38:  67 00 fa e8          beq.w    $5522  ; -> L5522
+  005a38:  67 00 fa e8          beq.w    $5522  ; -> CtlBad
   005a3c:  60 00 fb a0          bra.w    $55de  ; -> L55de
 * csCode 9  cscSetDefaultMode  -  save (A2).b as the power-on mode
 * in this slot's PRAM (Slot Manager sReadPRAMRec/sPutPRAMRec).
@@ -1853,7 +1855,7 @@ VideoClose:
   005a7a:  20 13                move.l   (a3), d0  ; [saveMode]
   005a7c:  a0 55                dc.w     $a055  ; _StripAddress
   005a7e:  26 40                movea.l  d0, a3
-  005a80:  61 00 fe f0          bsr.w    $5972  ; -> sub_5972
+  005a80:  61 00 fe f0          bsr.w    $5972  ; -> DisableVGuts
   005a84:  20 6b 00 10          movea.l  $10(a3), a0  ; [saveSQElPtr]
   005a88:  a0 1f                dc.w     $a01f  ; _DisposePtr
   005a8a:  20 6b 00 14          movea.l  $14(a3), a0  ; [saveGammaPtr]
@@ -1895,14 +1897,16 @@ StatusJumpTable:
   005ace:  01 68                dc.w     $0168  ; csCode 9 -> Sts_GetDefaultMode
   005ad0:  01 8e                dc.w     $018E  ; csCode 10 -> Sts_GetCurMode
 * csCode 0/1: unsupported -> statusErr (-18, $EE)
-* (source: StatBad; L5b32 = StatGood, L5b34 = StatDone)
+* (source names; Sts_DefaultErr is the source's StatBad)
 * 1.0: Sts_DefaultErr $5B2E
 Sts_DefaultErr:
   005ad2:  70 ee                moveq    #$ee, d0
-  005ad4:  60 02                bra.b    $5ad8  ; -> L5ad8
-L5ad6:                   ; 1.0: L5b32 $5B32
+  005ad4:  60 02                bra.b    $5ad8  ; -> StatDone
+* 1.0: StatGood $5B32
+StatGood:
   005ad6:  70 00                moveq    #$0, d0
-L5ad8:                   ; 1.0: L5b34 $5B34
+* 1.0: StatDone $5B34
+StatDone:
   005ad8:  20 5f                movea.l  (a7)+, a0
   005ada:  60 00 01 72          bra.w    $5c4e  ; -> GoIODone
 * csCode 2  cscGetMode  -  return current mode, page 0 and base addr
@@ -1911,7 +1915,7 @@ Sts_GetMode:
   005ade:  34 93                move.w   (a3), (a2)  ; [saveMode]
   005ae0:  42 aa 00 06          clr.l    $6(a2)
   005ae4:  25 6b 00 08 00 08    move.l   $8(a3), $8(a2)  ; [saveVidBase]
-  005aea:  60 ea                bra.b    $5ad6  ; -> L5ad6
+  005aea:  60 ea                bra.b    $5ad6  ; -> StatGood
 * csCode 3  cscGetEntries  -  read CLUT entries back into the ColorTable
 * 1.0: Sts_GetEntries $5B48
 Sts_GetEntries:
@@ -1969,7 +1973,7 @@ L5b72:                   ; 1.0: L5bce $5BCE
   005b74:  51 cc ff ce          dbra     d4, $5b44  ; -> L5b44
   005b78:  20 1f                move.l   (a7)+, d0
   005b7a:  a0 5d                dc.w     $a05d  ; _SwapMMUMode
-  005b7c:  60 00 ff 58          bra.w    $5ad6  ; -> L5ad6
+  005b7c:  60 00 ff 58          bra.w    $5ad6  ; -> StatGood
 * csCode 4  cscGetPages  -  return the number of pages for a mode/depth
 * bgt after ChkMode: a csMode below $80 returns d1 = $FFFF (negative) and
 * gets through (the source and MDC 1.0.1 test bne).
@@ -1990,7 +1994,7 @@ L5ba2:                   ; 1.0: L5bfe $5BFE
 L5ba6:                   ; 1.0: L5c02 $5C02
   005ba6:  52 41                addq.w   #$1, d1
   005ba8:  35 41 00 06          move.w   d1, $6(a2)
-  005bac:  60 00 ff 28          bra.w    $5ad6  ; -> L5ad6
+  005bac:  60 00 ff 28          bra.w    $5ad6  ; -> StatGood
 * csCode 5  cscGetBaseAddr  -  return the framebuffer base for a page.
 * base = storage.base + $0C00'0000 + page*pageSize (+$10000 or +$11400).
 * 1.0: Sts_GetBaseAddr $5C0C
@@ -2021,31 +2025,32 @@ L5bfa:                   ; 1.0: L5c56 $5C56
   005bfa:  d0 ab 00 20          add.l    $20(a3), d0  ; 1.0: add.l $24(a3), d0 ; [saveHardBase]  D0 = slot base + page offset: 1.0 then adds $0C000000 (the VRAM base, 1.0 $5C5A); 1.0a16 returns an address in the card's register space
 * (1.0 $5C5A: addi.l #$c000000, d0; no counterpart here)
   005bfe:  25 40 00 08          move.l   d0, $8(a2)
-  005c02:  60 00 fe d2          bra.w    $5ad6  ; -> L5ad6
+  005c02:  60 00 fe d2          bra.w    $5ad6  ; -> StatGood
 * csCode 6  cscGetGray  -  return the luminance flag (bit 0)
 * 1.0: Sts_GetGray $5C68
 Sts_GetGray:
   005c06:  72 00                moveq    #$0, d1
 * shared: return storage flag bit D1 (0=gray, 1=interrupt) in (A2)
-L5c08:                   ; 1.0: L5c6a $5C6A
+* 1.0: GetFlagCom $5C6A
+GetFlagCom:
   005c08:  e9 eb 08 41 00 18    bfextu   $18(a3){1:1}, d0  ; 1.0: bfextu $1c(a3){1:1}, d0 ; [GFlags]
   005c0e:  14 80                move.b   d0, (a2)
-  005c10:  60 00 fe c4          bra.w    $5ad6  ; -> L5ad6
+  005c10:  60 00 fe c4          bra.w    $5ad6  ; -> StatGood
 * csCode 7  cscGetInterrupt  -  return the IRQ-enable flag (bit 1)
 * 1.0: Sts_GetInterrupt $5C76
 Sts_GetInterrupt:
   005c14:  72 01                moveq    #$1, d1
-  005c16:  60 f0                bra.b    $5c08  ; -> L5c08
+  005c16:  60 f0                bra.b    $5c08  ; -> GetFlagCom
 * csCode 8  cscGetGamma  -  return the current GammaTbl ptr (storage.$18)
 * 1.0: Sts_GetGamma $5C7A
 Sts_GetGamma:
   005c18:  24 ab 00 14          move.l   $14(a3), (a2)  ; 1.0: move.l $18(a3), (a2) ; [saveGammaPtr]
-  005c1c:  60 00 fe b8          bra.w    $5ad6  ; -> L5ad6
+  005c1c:  60 00 fe b8          bra.w    $5ad6  ; -> StatGood
 * not reached from the entry points (no reference in this code)
 * 1.0: $5C82
 sub_5c20:
   005c20:  72 01                moveq    #$1, d1
-  005c22:  60 e4                bra.b    $5c08  ; -> L5c08
+  005c22:  60 e4                bra.b    $5c08  ; -> GetFlagCom
 * csCode 9  cscGetDefaultMode  -  read the power-on mode from slot PRAM
 * 1.0: Sts_GetDefaultMode $5C86
 Sts_GetDefaultMode:
@@ -2060,11 +2065,11 @@ Sts_GetDefaultMode:
   005c3c:  a0 6e                dc.w     $a06e  ; _SlotManager selector=sReadPRAMRec
   005c3e:  14 af 00 03          move.b   $3(a7), (a2)
   005c42:  de fc 00 40          adda.w   #$40, a7
-  005c46:  60 00 fe 8e          bra.w    $5ad6  ; -> L5ad6
+  005c46:  60 00 fe 8e          bra.w    $5ad6  ; -> StatGood
 * csCode 10 cscGetCurMode  -  (nothing extra to fill in) return noErr
 * 1.0: Sts_GetCurMode $5CAC
 Sts_GetCurMode:
-  005c4a:  60 00 fe 8a          bra.w    $5ad6  ; -> L5ad6
+  005c4a:  60 00 fe 8a          bra.w    $5ad6  ; -> StatGood
 * IODone: if noQueueBit set just rts, else jump through JIODone ($8FC)
 * (source: ExitDrvr; L5cba is the source's GoIODone)
 * 1.0: GoIODone $5CB0
@@ -2191,10 +2196,10 @@ L5d1a:                   ; 1.0: L5d9a $5D9A
 * base+$0C00'7318 (the Am29000 kernel is running), it writes them to the
 * VidComm block in VRAM at base+$0C00'7300 (+$08/$0C/$10/$14/$1C), sets
 * timing control to 3 (interrupt off), posts the command (+$00 = $80000000,
-* doorbell $0400'0050) and waits for +$04 to clear.  Either way sub_5fd4
+* doorbell $0400'0050) and waits for +$04 to clear.  Either way LoadTiming
 * then loads the mode's timing table into the card registers.
 * The page-base part is the source's JMFBSetPage/GetBaseOffset; the
-* source's own JMFBSetDepth is sub_5fd4.
+* source's own JMFBSetDepth is LoadTiming ($5F54; named after its 1.1 counterpart).
 * 1.0: JMFBSetDepth $5DA8
 JMFBSetDepth:
   005d28:  48 e7 e8 88          movem.l  d0-d2/d4/a0/a4, -(a7)
@@ -2284,7 +2289,7 @@ L5e2e:                   ; 1.0: L5eae $5EAE
   005e32:  d9 fc 0c 00 73 18    adda.l   #$c007318, a4  ; MFB/Am29000 param block +$18
   005e38:  28 14                move.l   (a4), d4
   005e3a:  0c 84 57 59 31 60    cmpi.l   #$57593160, d4  ; 'WY1`'  MFB/Am29000 present? ('WY1`' signature)
-  005e40:  66 00 01 02          bne.w    $5f44  ; -> L5f44  not present: just retime the clock (sub_5fd4)
+  005e40:  66 00 01 02          bne.w    $5f44  ; -> L5f44  not present: just retime the clock (LoadTiming)
 * Hand mode parameters to the MFB/Am29000 param block
   005e44:  28 6b 00 20          movea.l  $20(a3), a4  ; 1.0: movea.l $24(a3), a4 ; [saveHardBase]
   005e48:  d9 fc 0c 00 73 08    adda.l   #$c007308, a4  ; MFB/Am29000 param block +$8
@@ -2353,20 +2358,20 @@ L5f0c:                   ; 1.0: L5f8c $5F8C
   005f22:  28 3c 04 40 00 3c    move.l   #$440003c, d4  ; timing reg 15 = control (0/1/3), latched from $04C00000
   005f28:  42 b4 48 00          clr.l    (a4, d4.l)
   005f2c:  32 2b 00 26          move.w   $26(a3), d1  ; 1.0: move.w $2a(a3), d1 ; [saveDepth]
-  005f30:  61 22                bsr.b    $5f54  ; -> sub_5f54
+  005f30:  61 22                bsr.b    $5f54  ; -> LoadTiming
   005f32:  28 6b 00 20          movea.l  $20(a3), a4  ; 1.0: movea.l $24(a3), a4 ; [saveHardBase]
   005f36:  d9 fc 0c 00 73 04    adda.l   #$c007304, a4  ; MFB/Am29000 param block +$4
   005f3c:  28 bc ff ff ff ff    move.l   #$ffffffff, (a4)
   005f42:  60 06                bra.b    $5f4a  ; -> L5f4a
 L5f44:                   ; 1.0: L5fc4 $5FC4
   005f44:  32 2b 00 26          move.w   $26(a3), d1  ; 1.0: move.w $2a(a3), d1 ; [saveDepth]
-  005f48:  61 0a                bsr.b    $5f54  ; -> sub_5f54
+  005f48:  61 0a                bsr.b    $5f54  ; -> LoadTiming
 L5f4a:                   ; 1.0: L5fca $5FCA
   005f4a:  20 1f                move.l   (a7)+, d0
   005f4c:  a0 5d                dc.w     $a05d  ; _SwapMMUMode
   005f4e:  4c df 11 17          movem.l  (a7)+, d0-d2/d4/a0/a4
   005f52:  4e 75                rts
-* sub_5fd4  -  load the mode's 20-long timing table for the depth in D1
+* LoadTiming  -  load the mode's 20-long timing table for the depth in D1
 * (1/2/4/8/24 bpp select table offset $00/$50/$A0/$F0/$140), after
 * WaitForVBlank: long 0 -> RAMDAC pixel mode $06C0'0008, layout bits
 * $0400'0080/$7C, longs 2-4 shifted into $0400'0004/$00/$A0 (display start,
@@ -2376,8 +2381,8 @@ L5f4a:                   ; 1.0: L5fca $5FCA
 * pixel clock PrimaryInit loaded.
 * Source: JMFBSetDepth (same depth dispatch, interrupt mask, WaitVSync and
 * the (mode-$80)*$40 record step, here on Interlaced, there on ConvOn).
-* 1.0: sub_5fd4 $5FD4
-sub_5f54:
+* 1.0: LoadTiming $5FD4
+LoadTiming:
   005f54:  48 e7 fc d8          movem.l  d0-d5/a0-a1/a3-a4, -(a7)
   005f58:  36 92                move.w   (a2), (a3)  ; [saveMode]
   005f5a:  20 6b 00 1c          movea.l  $1c(a3), a0  ; 1.0: movea.l $20(a3), a0 ; [saveModeTbl]
@@ -2646,7 +2651,7 @@ L622a:                   ; 1.0: L62aa $62AA
   006230:  51 ca ff f8          dbra     d2, $622a  ; -> L622a
   006234:  4c df 00 46          movem.l  (a7)+, d1-d2/d6
   006238:  4e 75                rts
-* VBLInterruptTask  -  slot VBL interrupt handler (installed by sub_5a1e).
+* VBLInterruptTask  -  slot VBL interrupt handler (installed by EnableVGuts).
 * Runs the slot's VBL task queue via the low-memory VBL vectors ($D28/$DBC),
 * acknowledges the card interrupt and returns D0=1 (serviced).
 * not reached from the entry points (only referenced by the instruction at $59C6)

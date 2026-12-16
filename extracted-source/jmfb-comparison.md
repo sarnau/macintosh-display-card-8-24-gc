@@ -31,7 +31,7 @@ a CLUT chip and a National/Endeavor clock.
 The GC driver is the MDC 1.0.1 driver with the hardware layer replaced.
 Its Control and Status calls, gamma and CLUT code, interrupt install and
 storage handling are carried over almost instruction for instruction. The
-mode-setting core (`JMFBSetDepth`, `sub_5fd4`), the screen fill and the
+mode-setting core (`JMFBSetDepth`, `LoadTiming`), the screen fill and the
 sense code keep the JMFB structure but have new register code. PrimaryInit keeps
 the JMFB skeleton (PRAM check, pruning, table select, gray fill) around new
 hardware set-up. SecondaryInit is the JMFB one with two blocks moved.
@@ -58,20 +58,20 @@ Source names are from `JMFBDriver.a`. GC names in the first column are those of
 | GC | MDC 1.0.1 | source name | n | shape | exact | GC change |
 |---|---|---|---:|---:|---:|---|
 | `VideoCtl` `$553C` | `$62BE` | VideoCtl | 19 | 17 | 17 | 68020 scaled index instead of `lsl` |
-| `Ctl_KillIO`/`L5584` `$5582` | `$6302` | CtlGood / CtlDone (`L557E` = CtlBad) | 3 | 3 | 3 | – |
+| `Ctl_KillIO`/`CtlDone` `$5582` | `$6302` | CtlGood / CtlDone (`CtlBad` = CtlBad) | 3 | 3 | 3 | – |
 | `Ctl_SetMode` `$55AC` | `$6330` | SetVidMode | 42 | 41 | 37 | CLUT address written as a byte (AC842); no JMFBSetPage call |
 | `Ctl_SetEntries` `$562A` | `$63B4` | SetEntries | 108 | 102 | 97 | register offsets |
-| `sub_5758` | `$64DE` | GetGammaCSpec | 30 | 30 | 30 | none |
+| `GetGammaCSpec` | `$64DE` | GetGammaCSpec | 30 | 30 | 30 | none |
 | `Ctl_SetGamma` `$57AA` | `$6530` | SetGamma | 108 | 106 | 93 | storage offsets; the gamma bug below is unchanged |
 | `Ctl_GrayPage` `$58FA` | `$6680` | GrayPage | 51 | 47 | 45 | register offsets |
 | `Ctl_SetGray` `$599A` | `$6720` | SetGray | 6 | 6 | 5 | – |
-| `sub_59ae` | `$6734` | SetIntCom | 3 | 3 | 2 | – |
+| `SetIntCom` | `$6734` | SetIntCom | 3 | 3 | 2 | – |
 | `Ctl_SetInterrupt` `$59B8` | `$673E` | SetInterrupt | 8 | 8 | 8 | – |
 | `Ctl_DirectSetEntries` `$5A88` | `$67D8` | DirectSetEntries | 5 | 5 | 4 | – |
 | `Ctl_SetDefaultMode` `$5A9C` | `$67EC` | SetDefaultMode | 15 | 14 | 14 | – |
 | `VideoStatus` `$5AF6` | `$6842` | VideoStatus | 11 | 11 | 10 | scaled index; one more csCode (10) |
-| `Sts_DefaultErr`/`L5B32`/`L5B34` | `$687A` | StatBad / StatGood / StatDone | 5 | 5 | 5 | – |
-| `Sts_GetGray` `$5C68` (`L5C6A`) | `$6982` | GetGray (GetFlagCom) | 4 | 4 | 3 | – |
+| `Sts_DefaultErr`/`StatGood`/`StatDone` | `$687A` | StatBad / StatGood / StatDone | 5 | 5 | 5 | – |
+| `Sts_GetGray` `$5C68` (`GetFlagCom`) | `$6982` | GetGray (GetFlagCom) | 4 | 4 | 3 | – |
 | `Sts_GetInterrupt` `$5C76` | `$6990` | GetInterrupt | 2 | 2 | 2 | – |
 | `GoIODone` `$5CB0` (`L5CBA`) | `$69C0` | ExitDrvr (GoIODone) | 5 | 5 | 5 | – |
 
@@ -81,8 +81,8 @@ Source names are from `JMFBDriver.a`. GC names in the first column are those of
 |---|---|---|---:|---:|---:|---|
 | `VideoOpen` `$52EE` | `$60E0` | VideoOpen | 168 | 102 | 83 | storage `$2E` bytes (MDC `$20`); per-monitor table compare tree; GFlags bit 8 inverted (below); no 512K/convolution table choice |
 | `Ctl_Reset` `$558A` | `$630A` | VidReset | 10 | 7 | 6 | does not write csPage = 0; adds `bne` to CtlBad |
-| `sub_59ce` | `$6754` | DisableVGuts | 27 | 15 | 14 | timing-bank control 3 through the serial register instead of the Stopwatch |
-| `sub_5a1e` | `$6790` | EnableVGuts | 32 | 20 | 18 | the same, control 1 |
+| `DisableVGuts` | `$6754` | DisableVGuts | 27 | 15 | 14 | timing-bank control 3 through the serial register instead of the Stopwatch |
+| `EnableVGuts` | `$6790` | EnableVGuts | 32 | 20 | 18 | the same, control 1 |
 | `VideoClose` `$5ACC` | `$6818` | VideoClose | 16 | 14 | 11 | frees the gamma block head (`$14`), not `saveGammaPtr`; reads the queue element before disposing the storage (below) |
 | `Sts_GetMode` `$5B3A` | `$6886` | GetMode | 4 | 3 | 2 | returns page 0 (`clr.l`) instead of savePage |
 | `Sts_GetEntries` `$5B48` | `$6896` | GetEntries | 51 | 38 | 38 | AC842 read-back |
@@ -93,7 +93,7 @@ Source names are from `JMFBDriver.a`. GC names in the first column are those of
 | `ChkMode` `$5CC0` | `$69D0` | ChkMode | 38 | 20 | 17 | only the source's 1 MB branch; see below |
 | `ChkPage` `$5D3A` | `$6A2C` | ChkPage | 2 | 1 | 1 | reduced to `tst.w d0` (only page 0 is valid) |
 | `WaitForVBlank` `$5D3E` | `$6A5C` | WaitVSync | 28 | 12 | 10 | same interrupt-mask handling; blanking read through the serial register (`sub_5d96`) |
-| `sub_5fd4` | `$6AA2` | JMFBSetDepth | 121 | 42 | 35 | same depth dispatch, interrupt mask, WaitVSync and record step; MFB/AC842/DP8531 writes |
+| `LoadTiming` | `$6AA2` | JMFBSetDepth | 121 | 42 | 35 | same depth dispatch, interrupt mask, WaitVSync and record step; MFB/AC842/DP8531 writes |
 | `GrayScreen` `$6176` | `$6CAE` | GrayScreen | 90 | 40 | 35 | same fill loops and pattern table (`GrayPatterns` = MDC `$6D6C`); 24 bpp path; GC flags |
 | `VBLInterruptTask` `$62BA` | `$6D80` | BeginIH | 19 | 11 | 11 | calls the slot VBL task (`$D28`) before the acknowledge (MDC after); acknowledges by clearing (MDC writes 1) |
 
@@ -104,7 +104,7 @@ Source names are from `JMFBDriver.a`. GC names in the first column are those of
 | `JMFBSetDepth` `$5DA8` | JMFBSetPage `$6BBA` + GetBaseOffset `$6C78` | 151 | 16 | 11 | the page base and VRAM offset logic survives; the VidComm hand-over to the Am29000 is new |
 | `XtdSense` `$62F6` | pGetXtndSense (MDC PrimaryInit `$44FA`) | 52 | 2 | 2 | same algorithm and drive order (readBC, readAC, readAB = 4, 2, 1) for the MFB's tri-state registers `$2C/$30/$34` and inputs `$44/$48/$4C` |
 
-The source's `JMFBSetDepth` is the GC's `sub_5fd4`. The GC reused the name
+The source's `JMFBSetDepth` is the GC's `LoadTiming`. The GC reused the name
 for the new outer routine that first talks to the Am29000.
 
 ### GC-only and dropped
@@ -274,7 +274,7 @@ that has the same shape.
   and is unreachable.
 * **The 36-long TV timing records.** The source's JMFBSetDepth steps to the
   next record by `(mode − $80) · $40` only when convolution is on
-  (moreGFlags ConvOnFlag in MDC 1.0.1). The GC's `sub_5fd4` does the same on
+  (moreGFlags ConvOnFlag in MDC 1.0.1). The GC's `LoadTiming` does the same on
   Interlaced. The TV records carry 16 extra longs (the clock-synthesiser
   writes), as the source's convolved records carry the clock line ("Line 3 -
   Programable clock generator registers (interlaced convolved only)").
@@ -295,17 +295,20 @@ that has the same shape.
 
 ## Names gained
 
-These are added as comments in `VideoDriver.s`. The labels are unchanged.
+The listing now uses these names as labels (the 1.1 and 1.0a16 listings
+take them over). `LoadTiming` is named after its 1.1 counterpart, because the
+GC gave the name `JMFBSetDepth` to its new outer routine; `GoIODone` and
+`L5cba` keep their names, which are the other way round in the source.
 
-| GC label | source name |
+| GC label (was) | source name |
 |---|---|
-| `sub_5758` | GetGammaCSpec |
-| `sub_59ae` | SetIntCom |
-| `sub_59ce` | DisableVGuts |
-| `sub_5a1e` | EnableVGuts |
-| `sub_5fd4` | JMFBSetDepth (the source routine of that name) |
-| `L557e` / `Ctl_KillIO` / `L5584` | CtlBad / CtlGood / CtlDone |
-| `Sts_DefaultErr` / `L5b32` / `L5b34` | StatBad / StatGood / StatDone |
+| `GetGammaCSpec` (`sub_5758`) | GetGammaCSpec |
+| `SetIntCom` (`sub_59ae`) | SetIntCom |
+| `DisableVGuts` (`sub_59ce`) | DisableVGuts |
+| `EnableVGuts` (`sub_5a1e`) | EnableVGuts |
+| `LoadTiming` (`sub_5fd4`) | JMFBSetDepth (the source routine of that name) |
+| `CtlBad` / `Ctl_KillIO` / `CtlDone` (`L557e`, -, `L5584`) | CtlBad / CtlGood / CtlDone |
+| `Sts_DefaultErr` / `StatGood` / `StatDone` (-, `L5b32`, `L5b34`) | StatBad / StatGood / StatDone |
 | `GoIODone` / `L5cba` | ExitDrvr / GoIODone |
-| `L5c6a` | GetFlagCom |
+| `GetFlagCom` (`L5c6a`) | GetFlagCom |
 | storage `$14` | saveGammaPtrHead |

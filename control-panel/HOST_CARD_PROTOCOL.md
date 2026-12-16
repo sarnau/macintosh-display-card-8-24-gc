@@ -418,7 +418,7 @@ or overscan variants). So the layout conversion happens only on NTSC and
 PAL output: there the frame buffer is interleaved at 1-8 bpp and linear at
 24 bpp. On the Apple monitors no conversion is ever requested.
 
-**The layout bit is the host's.** The mode-programming routine (`sub_5FD4`, `$601A`, after
+**The layout bit is the host's.** The mode-programming routine (`LoadTiming` `$5FD4`, `$601A`, after
 `WaitForVBlank`) writes bit 31 of MFB register `+$80` (`$04000080` from the
 host, `$44000080` on the card) with `bfins`. The value is 1, except when
 GFlags has `Interlaced` set and `BigScreen` clear, in which case it is 0.
@@ -444,7 +444,7 @@ while the host programs them only after its wait for that acknowledge
 (which has a timeout) and, when `savePageCfg` is non-zero, an extra delay
 (`$5F78`). No card code writes `+$7C` or `+$80`: the only writers are
 PrimaryInit (`$252C`, `$253A`, `$27B6`, `$27C2`) and the VideoDriver's
-`sub_5FD4` (`$6076`, `$6084`). So, as far as the code shows, the card's waits
+`LoadTiming` (`$6076`, `$6084`). So, as far as the code shows, the card's waits
 (`$2000E5C`, `$2000F2C`) end only through the host's write, and the host's
 wait for `+$04` runs into its timeout first.
 
@@ -4562,7 +4562,7 @@ index as a full word with the index in bits 7-0, so the RAMDAC sees index
 SaveCLUT/RestoreCLUT/WriteCLUT start at 0 and are unaffected.
 
 How the host loads it (VideoDriver): SetEntries packs
-`B<<24 | G<<16 | R<<8 | index` through the three gamma tables (`sub_5758`)
+`B<<24 | G<<16 | R<<8 | index` through the three gamma tables (`GetGammaCSpec`)
 and writes the index, then R, G, B; on a monochrome monitor (GFlags bit 12)
 it writes 0, 0 and the luminance (`$5704`, `$572A`), so only the blue
 channel carries the picture. In direct (24-bit) mode (GFlags bit 10)
@@ -4579,7 +4579,7 @@ Only Antelope accesses these: FillLongs `$170F4`/`$17100` and Fill2Longs
 buffer (`dst | $00400000`), and only in the linear layout. See "the
 rectangle case". No host code addresses this range.
 
-### 10.7 Order of the host's mode programming (VideoDriver `sub_5FD4`, after WaitForVBlank)
+### 10.7 Order of the host's mode programming (VideoDriver `LoadTiming` `$5FD4`, after WaitForVBlank)
 
 1. `$46C00008` ← long 0.
 2. `+$80` bit 31 (linear, from GFlags).
