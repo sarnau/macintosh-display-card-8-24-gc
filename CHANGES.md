@@ -14,7 +14,7 @@ lists the earlier statements this work corrected.
   files").
 * All 709 Antelope functions are named, with subsystem banners in
   `text.asm`; the System 6 kernel and Antelope are compared with System 7's
-  (620 of about 770 functions identical).
+  (620 of about 770 code labels identical).
 * System 6's `gc24` is disassembled (`gc24_sw11.s`) and all 200 of its
   functions named, 164 after their System 7 counterparts.
 

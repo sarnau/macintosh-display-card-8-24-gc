@@ -260,7 +260,7 @@ The full list, with addresses, is in the top-level
 
 The System 6 package (8•24 GC SW 1.1, built January 1991) and the System 7
 one (7.0.1, built April 1992) share most of the card code: 620 of about 770
-functions are identical. System 6's kernel is a slightly older build.
+code labels (709 functions) are identical. System 6's kernel is a slightly older build.
 System 6's accelerator has placeholders for the 16-bit arithmetic transfer
 modes, which System 7 fills in, and carries a QuickTime Apple Video
 (`'rpza'`) codec that runs on the card (decompression and compression of

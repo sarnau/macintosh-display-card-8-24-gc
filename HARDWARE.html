@@ -320,7 +320,7 @@ to a timing register's address to latch them.</li>
 <tr><td><code>$44000084</code></td><td>?</td><td>set at reset</td><td><span class="badge unk">unknown</span></td></tr>
 <tr><td><code>$44000088</code></td><td>flag</td><td>brackets the pager's 1 KB page fill (8 × <code>loadm</code>)</td><td><span class="badge read">reading</span></td></tr>
 <tr><td><code>$4400008C</code></td><td>bit 31</td><td>NOT flags bit 7; 0 during a page fill</td><td><span class="badge unk">unknown</span></td></tr>
-<tr><td><code>$44000090</code></td><td>bit 31</td><td>NOT flags bit 6</td><td><span class="badge unk">unknown</span></td></tr>
+<tr><td><code>$44000090</code></td><td>bit 31</td><td>NOT flags bit 6; −1 at reset (the prerelease 1.0a16 ROM leaves that write out)</td><td><span class="badge unk">unknown</span></td></tr>
 <tr><td><code>$44000094</code>, <code>$98</code>, <code>$9C</code></td><td>bit 31 (read)</td><td><b>3-bit board configuration code</b>, reported in PublicOut+<code>$04</code> bits 24-26. <code>$9C</code> clear = board generation 2</td><td><span class="badge est">est.</span></td></tr>
 <tr><td><code>$440000A0</code></td><td>serial 12</td><td><b>Row stride</b>: rowBytes/8 linear, /4 interleaved, doubled on interlaced TV</td><td><span class="badge est">est.</span></td></tr>
 <tr><td><code>$440000A8</code></td><td>?</td><td>−1 for the Two-Page monitor only</td><td><span class="badge unk">unknown</span></td></tr>
@@ -455,7 +455,12 @@ The TV tables trade back porch against front porch per depth, keeping the sum co
 <tr><td>NTSC</td><td>540</td><td>55</td><td>2</td><td>49.091 MHz</td></tr>
 <tr><td>PAL</td><td>413</td><td>70</td><td>1</td><td>59.000 MHz</td></tr>
 </table></div>
-<p>The Rev B ROM (341-0266) adds the 16" and 21" Color displays and 16 bpp, and moves all timing into board sResource <code>$7E</code>.</p>
+<p>The Rev B ROM (341-0266) adds the 16" and 21" Color displays and 16 bpp, and moves all timing into board sResource <code>$7E</code>.
+Each monitor's record there holds 16 timing words (register 15, the control word, included) and the size of the start-up gray fill.
+Its start-up colour table is per monitor: white is <code>$FF/$F7/$D6</code> on the 16" and 21" Color and black is <code>$05</code> on the 12"
+(1.0: pure white and black everywhere), most likely the 21" "Page-White correction" Apple's Tech Info Library mentions.
+On monochrome monitors 1.1's PrimaryInit, SetMode, SetGamma and GrayPage write the grey level to the blue channel and 0 to red and green, as 1.0's SetEntries already did.
+The prerelease 1.0a16 has older TV timings and a 4 bytes smaller driver storage; <code>extracted-source/rom-1.0a16/README.md</code> lists every difference.</p>
 
 <h2 id="open">Open hardware questions</h2>
 <ul>

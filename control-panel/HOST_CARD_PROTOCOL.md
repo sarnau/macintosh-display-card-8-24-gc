@@ -176,7 +176,8 @@ and `$BF` set or clear the `OPS` bits SM (supervisor mode) and DI
 - bit 31 of the RAMDAC's pixel bus control byte, always set (10.8), and whether the host's slot offsets 0 (the RAM test) and `$02000000` (the kernel) are the same SRAM (section 1).
 
 **Settled, for orientation:** the System 6 Antelope is exact too (section
-9): 620 of its 769 functions are identical to System 7's; it has
+9): 620 of the 769 code labels `antelope_compare.py` compares (709
+functions plus the object files' start words) are identical to System 7's; it has
 placeholders for the 16-bit arithmetic modes and an Apple Video (`'rpza'`)
 codec behind commands `$39`-`$3B`, with a QuickTime codec component on the
 host (`gc24_sw11.s` `$9510`). The pixel clock is a DP8531 (10.8); the RAMDAC
@@ -241,7 +242,10 @@ it is missing (**verified**, both sides).
 sRsrc BoardId `$2C`, or a 'Cheetah'/'Tiburon' name, type `$7E`) gets unit
 record `+$214[i]`, and `$1D8E` (`$1FF8`) holds its Am29000 (`$44000028` = 0).
 The name test (`$1E7C`-`$1F60`) takes the first word of sRsrc 1's name
-(sReadDrvrName, cut at the first space, prefix-compared); the stock ROM's
+(sReadDrvrName, cut at the first space, prefix-compared; the cut,
+`$1E94`-`$1EA8`, clears the byte that `strchr` `$3008` returns without
+checking it, and `strchr` returns 0 when there is no space, so a name
+without one would clear the byte at address 0); the stock ROM's
 'Macintosh Display Card 8•24 GC' never matches. Every later test treats
 `$7E` exactly like `$2C`, except the RevLevel test `$1AAA`, which needs
 BoardId = type, so a name-matched card would take the no-display drop and
@@ -4814,7 +4818,10 @@ rearranged and extended data.
 661-0606), sold to Rev A owners as upgrade kit 076-1019 and "ONLY needed
 for the 16-inch display" (TIL 9913, Jan 1992; TIL 10053, Mar 1992). It also
 gives the 21" display "Page-White correction" (TIL 9913); 1.0 already drove
-the 21" through raw sense 0 as a colour Two-Page, which fits. 16 bpp ("up
+the 21" through raw sense 0 as a colour Two-Page, which fits. The
+correction is most likely 1.1's per-monitor start-up colours (`$2644`:
+white `$FF`/`$F7`/`$D6` on the 16" and 21", reading;
+`extracted-source/rom-1.1/README.md`). 16 bpp ("up
 to 32,768 colors") needs Rev B's new CLUT/DAC (the AC842A, Apple part
 343S1075 against Rev A's 357S0010; Module Identification manual 072-8124,
 p. 4.1.12, which also pairs ROM 341-0812 with Rev A and 341-0266 with Rev B), so an upgraded
